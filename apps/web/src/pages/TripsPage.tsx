@@ -3,16 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { TripCard } from '../components/Cards';
 import type { TripStatus } from '../types';
+import { selectTrips, type TripSort } from '../utils/tripSearch';
 
 export default function TripsPage() {
   const navigate = useNavigate();
   const { savedTrips, deleteTrip, addNotification } = useApp();
   const [filterStatus, setFilterStatus] = useState<TripStatus | 'all'>('all');
-
-  const filteredTrips = savedTrips.filter((t) => {
-    if (filterStatus === 'all') return true;
-    return t.status === filterStatus;
-  });
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<TripSort>('newest');
+  const filteredTrips = selectTrips(savedTrips, query, filterStatus, sort);
 
   function handleDelete(id: string) {
     if (window.confirm('Bạn có chắc muốn xóa chuyến đi này không?')) {
@@ -55,6 +54,22 @@ export default function TripsPage() {
           </Link>
         </div>
 
+        <div className="trip-search-controls">
+          <label>
+            Tìm theo điểm đến
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ví dụ: da nang" />
+          </label>
+          <label>
+            Sắp xếp
+            <select value={sort} onChange={(e) => setSort(e.target.value as TripSort)}>
+              <option value="newest">Mới tạo nhất</option>
+              <option value="budget-asc">Ngân sách tăng dần</option>
+              <option value="destination">Tên điểm đến</option>
+            </select>
+          </label>
+          <p role="status">{filteredTrips.length} / {savedTrips.length} chuyến đi</p>
+        </div>
+
         {filteredTrips.length > 0 ? (
           <div className="trips-grid">
             {filteredTrips.map((trip) => (
@@ -69,8 +84,9 @@ export default function TripsPage() {
         ) : (
           <div className="empty-trips-card">
             <div className="empty-icon">🏖️</div>
-            <h3>Chưa có chuyến đi nào ở mục này</h3>
-            <p>Hãy để AI của TripMind giúp bạn lên một lịch trình hoàn hảo chỉ trong vài giây!</p>
+            <h3>{savedTrips.length ? 'Không có chuyến đi phù hợp' : 'Chưa có chuyến đi nào ở mục này'}</h3>
+            <p>{savedTrips.length ? 'Thử đổi từ khóa hoặc trạng thái lọc.' : 'Hãy để AI của TripMind giúp bạn lên lịch trình!'}</p>
+            {savedTrips.length > 0 && <button className="btn-secondary" onClick={() => { setQuery(''); setFilterStatus('all'); }}>Xóa bộ lọc</button>}
             <Link to="/create-trip" className="btn-primary-large">
               ✨ Tạo chuyến đi đầu tiên ngay
             </Link>
