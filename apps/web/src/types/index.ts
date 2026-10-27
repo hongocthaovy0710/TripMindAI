@@ -170,6 +170,13 @@ export interface Trip {
   notes?: string;
   created_at?: string;
   budgetBreakdown?: BudgetBreakdown;
+  packingChecklist?: PackingItem[];
+}
+
+export interface PackingItem {
+  id: string;
+  text: string;
+  done: boolean;
 }
 
 export interface BudgetBreakdown {

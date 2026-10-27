@@ -16,3 +16,10 @@ Các mốc dưới đây được bổ sung hồi tố ngày 16/11/2026 theo l�
 ## Lưu trữ hiện tại
 
 Giao diện lưu chuyến đi và yêu thích trong localStorage của trình duyệt. API có SQLite (`apps/api/tripmind/tripmind.db`) nhưng thao tác lưu chuyến đi trên giao diện chưa gọi API lưu. Dữ liệu chưa đồng bộ giữa thiết bị hoặc tách theo tài khoản trên cùng trình duyệt. AI đang là mock/fallback, chưa có Firebase hoặc LLM thật.
+
+## Mốc 27/10/2026 — Checklist hành lý theo chuyến đi
+
+- Lưu trạng thái đã chuẩn bị vào dữ liệu chuyến đi trong localStorage; tải lại trang vẫn giữ.
+- Có thêm, xóa vật dụng; chuyến đi cũ nhận checklist mặc định chưa đánh dấu.
+- Kiểm tra: `npm test`, `npm run build`; đánh dấu một vật dụng, tải lại trang và đối chiếu một chuyến đi khác.
+- Tiếp theo: chỉnh ngân sách và cảnh báo vượt chi phí.

@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { api } from '../api';
 import type { Activity, TripStatus } from '../types';
+import { createPackingChecklist } from '../utils/packingChecklist';
 
 export default function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -19,14 +20,8 @@ export default function TripDetailPage() {
   const [actCost, setActCost] = useState(100000);
   const [actPriority, setActPriority] = useState<'high' | 'medium' | 'low'>('medium');
 
-  const [checklist, setChecklist] = useState<{ id: string; text: string; done: boolean }[]>([
-    { id: '1', text: 'CMND / CCCD / Hộ chiếu gốc', done: true },
-    { id: '2', text: 'Vé máy bay / Vé tàu / Xác nhận phòng', done: true },
-    { id: '3', text: 'Kem chống nắng & Kính râm', done: false },
-    { id: '4', text: 'Sạc điện thoại & Sạc dự phòng', done: false },
-    { id: '5', text: 'Thuốc say xe & Thuốc cảm cơ bản', done: false },
-    { id: '6', text: 'Tiền mặt & Thẻ ATM', done: true },
-  ]);
+  const [packingText, setPackingText] = useState('');
+  const checklist = trip?.packingChecklist ?? createPackingChecklist();
 
   if (!trip) {
     return (
@@ -116,9 +111,17 @@ export default function TripDetailPage() {
   }
 
   function toggleCheckItem(id: string) {
-    setChecklist((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, done: !i.done } : i))
-    );
+    updateTrip({ ...trip!, packingChecklist: checklist.map((item) =>
+      item.id === id ? { ...item, done: !item.done } : item
+    ) });
+  }
+
+  function handleAddPackingItem(e: FormEvent) {
+    e.preventDefault();
+    const text = packingText.trim();
+    if (!text) return;
+    updateTrip({ ...trip!, packingChecklist: [...checklist, { id: crypto.randomUUID(), text, done: false }] });
+    setPackingText('');
   }
 
   return (
@@ -326,7 +329,8 @@ export default function TripDetailPage() {
             </div>
             <div className="checklist-items">
               {checklist.map((item) => (
-                <label key={item.id} className="checklist-item">
+                <div key={item.id} className="packing-item-row">
+                <label className="checklist-item">
                   <input
                     type="checkbox"
                     checked={item.done}
@@ -334,8 +338,16 @@ export default function TripDetailPage() {
                   />
                   <span className={item.done ? 'done-text' : ''}>{item.text}</span>
                 </label>
+                <button type="button" className="btn-text-sm" aria-label={`Xóa ${item.text}`}
+                  onClick={() => updateTrip({ ...trip, packingChecklist: checklist.filter((entry) => entry.id !== item.id) })}>✕</button>
+                </div>
               ))}
             </div>
+            <form className="packing-add-form" onSubmit={handleAddPackingItem}>
+              <label htmlFor="packing-item">Vật dụng cần mang</label>
+              <input id="packing-item" value={packingText} maxLength={120} onChange={(e) => setPackingText(e.target.value)} placeholder="Ví dụ: Áo mưa" required />
+              <button className="btn-secondary" type="submit" disabled={!packingText.trim()}>Thêm vật dụng</button>
+            </form>
           </div>
         </div>
       </div>
