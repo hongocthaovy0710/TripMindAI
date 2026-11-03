@@ -23,3 +23,11 @@ Giao diện lưu chuyến đi và yêu thích trong localStorage của trình du
 - Có thêm, xóa vật dụng; chuyến đi cũ nhận checklist mặc định chưa đánh dấu.
 - Kiểm tra: `npm test`, `npm run build`; đánh dấu một vật dụng, tải lại trang và đối chiếu một chuyến đi khác.
 - Tiếp theo: chỉnh ngân sách và cảnh báo vượt chi phí.
+
+## Mốc 03/11/2026 — Ngân sách và cảnh báo chi phí
+
+- Chỉnh ngân sách chuyến đi, lưu cùng chuyến đi trong localStorage.
+- Hiển thị phần trăm thực kể cả trên 100%; cảnh báo dựa trên số tiền, kể cả vượt ít đến mức phần trăm làm tròn vẫn là 100%.
+- Tính lại tổng từ hoạt động khi lưu/cập nhật; chi phí bằng 0 được giữ nguyên; chặn chi phí âm và tên chỉ chứa khoảng trắng khi thêm hoạt động.
+- Kiểm tra: `npm test`, `npm run build`; giảm ngân sách xuống thấp hơn tổng hoạt động, thêm/xóa hoạt động rồi tải lại.
+- Tiếp theo: xuất lịch trình và chuẩn bị tài liệu cho thành viên mới.

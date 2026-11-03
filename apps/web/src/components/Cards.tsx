@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import type { Place } from '../types';
 import { useApp } from '../context/AppContext';
+import { budgetSummary } from '../utils/tripBudget';
 
 interface Props {
   place: Place;
@@ -137,7 +138,7 @@ export function TripCard({ trip, onDelete, onView }: TripCardProps) {
     completed: { label: 'Đã hoàn thành', cls: 'status-done' },
   };
   const st = STATUS[trip.status] ?? STATUS.planning;
-  const pct = Math.min(100, Math.round((trip.estimated_cost / trip.budget) * 100));
+  const summary = budgetSummary(trip.budget, trip.estimated_cost);
 
   return (
     <div className="trip-card">
@@ -159,11 +160,11 @@ export function TripCard({ trip, onDelete, onView }: TripCardProps) {
         <div className="budget-bar-wrap">
           <div className="budget-bar">
             <div
-              className={`budget-fill ${pct > 90 ? 'over' : ''}`}
-              style={{ width: `${pct}%` }}
+              className={`budget-fill ${summary.overBudget ? 'over' : ''}`}
+              style={{ width: `${summary.barPercent}%` }}
             />
           </div>
-          <span className="budget-pct">{pct}%</span>
+          <span className="budget-pct">{summary.percent}%{summary.overBudget ? ' · Vượt ngân sách' : ''}</span>
         </div>
         <div className="trip-card-actions">
           <button className="btn-sm primary" onClick={() => onView?.(trip.id)}>Xem lịch trình</button>

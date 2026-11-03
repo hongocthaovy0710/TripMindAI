@@ -136,7 +136,7 @@ export default function CreateTripPage() {
         destination: res.destination || destination,
         days: res.days || days,
         budget: res.budget || budget,
-        estimated_cost: res.estimated_cost || Math.round(budget * 0.9),
+        estimated_cost: res.estimated_cost ?? 0,
         within_budget: res.within_budget ?? true,
         preferences: selectedPrefs,
         status: 'planning',

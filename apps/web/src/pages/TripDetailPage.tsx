@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { api } from '../api';
 import type { Activity, TripStatus } from '../types';
 import { createPackingChecklist } from '../utils/packingChecklist';
+import { budgetSummary } from '../utils/tripBudget';
 
 export default function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +22,7 @@ export default function TripDetailPage() {
   const [actPriority, setActPriority] = useState<'high' | 'medium' | 'low'>('medium');
 
   const [packingText, setPackingText] = useState('');
+  const [budgetInput, setBudgetInput] = useState('');
   const checklist = trip?.packingChecklist ?? createPackingChecklist();
 
   if (!trip) {
@@ -35,7 +37,19 @@ export default function TripDetailPage() {
     );
   }
 
-  const costPct = Math.min(100, Math.round((trip.estimated_cost / trip.budget) * 100));
+  const summary = budgetSummary(trip.budget, trip.estimated_cost);
+
+  function handleBudgetSave(e: FormEvent) {
+    e.preventDefault();
+    const budget = Number(budgetInput);
+    if (!Number.isFinite(budget) || budget <= 0) {
+      addNotification('Ngân sách phải là số lớn hơn 0.', 'warning');
+      return;
+    }
+    updateTrip({ ...trip!, budget });
+    setBudgetInput('');
+    addNotification('Đã cập nhật ngân sách chuyến đi.', 'success');
+  }
 
   function handleStatusChange(status: TripStatus) {
     updateTrip({ ...trip!, status });
@@ -74,7 +88,6 @@ export default function TripDetailPage() {
     dayObj.activities = dayObj.activities.filter((_, idx) => idx !== actIdx);
     it[dayIdx] = dayObj;
     updated.itinerary = it;
-    updated.estimated_cost = Math.max(0, updated.estimated_cost - act.cost);
 
     updateTrip(updated);
     addNotification(`Đã xóa hoạt động "${act.name}"`, 'info');
@@ -84,10 +97,15 @@ export default function TripDetailPage() {
     e.preventDefault();
     if (newActModal === null) return;
 
-    const dayIdx = newActModal - 1;
+    if (!actName.trim() || !Number.isFinite(actCost) || actCost < 0) {
+      addNotification('Nhập tên hoạt động và chi phí không âm.', 'warning');
+      return;
+    }
+    const dayIdx = trip!.itinerary.findIndex((day) => day.day === newActModal);
+    if (dayIdx < 0) return;
     const newAct: Activity = {
       id: crypto.randomUUID(),
-      name: actName,
+      name: actName.trim(),
       time: actTime,
       location: actLocation || trip!.destination,
       cost: actCost,
@@ -100,7 +118,6 @@ export default function TripDetailPage() {
     dayObj.activities = [...dayObj.activities, newAct];
     it[dayIdx] = dayObj;
     updated.itinerary = it;
-    updated.estimated_cost += actCost;
 
     updateTrip(updated);
     addNotification(`Đã thêm hoạt động vào Ngày ${newActModal}!`, 'success');
@@ -187,8 +204,8 @@ export default function TripDetailPage() {
               </div>
               <div className="stat-box">
                 <span className="lbl">Tình trạng</span>
-                <span className={`val ${costPct > 100 ? 'text-warn' : 'text-ok'}`}>
-                  {costPct <= 100 ? '✓ Trong ngân sách' : '⚠️ Vượt ngân sách'} ({costPct}%)
+                <span className={`val ${summary.overBudget ? 'text-warn' : 'text-ok'}`}>
+                  {summary.overBudget ? '⚠️ Vượt ngân sách' : '✓ Trong ngân sách'} ({summary.percent}%)
                 </span>
               </div>
             </div>
@@ -284,16 +301,22 @@ export default function TripDetailPage() {
             <h3>Phân bổ chi phí dự tính</h3>
             <div className="budget-bar-large">
               <div
-                className={`budget-bar-fill ${costPct > 100 ? 'overflow' : ''}`}
-                style={{ width: `${Math.min(costPct, 100)}%` }}
+                className={`budget-bar-fill ${summary.overBudget ? 'overflow' : ''}`}
+                style={{ width: `${summary.barPercent}%` }}
               />
             </div>
             <div className="budget-bar-legend">
-              <span>Đã lên kế hoạch: {costPct}%</span>
+              <span>Đã lên kế hoạch: {summary.percent}%</span>
               <span>
-                Còn lại: {Math.max(0, trip.budget - trip.estimated_cost).toLocaleString('vi-VN')}đ
+                {summary.overBudget ? 'Vượt: ' : 'Còn lại: '}{(summary.overBudget ? summary.excess : summary.remaining).toLocaleString('vi-VN')}đ
               </span>
             </div>
+            <p>Chi phí dự tính là tổng các hoạt động đã nhập. Các khoản dưới đây là gợi ý phân bổ ngân sách.</p>
+            <form className="packing-add-form" onSubmit={handleBudgetSave}>
+              <label htmlFor="trip-budget">Ngân sách mới (VNĐ)</label>
+              <input id="trip-budget" type="number" min="1" step="1" value={budgetInput} placeholder={String(trip.budget)} onChange={(e) => setBudgetInput(e.target.value)} required />
+              <button className="btn-secondary" type="submit">Cập nhật ngân sách</button>
+            </form>
 
             <div className="breakdown-items-list">
               <div className="b-item">
@@ -386,6 +409,7 @@ export default function TripDetailPage() {
                   <label>Chi phí dự kiến (VNĐ)</label>
                   <input
                     type="number"
+                    min="0"
                     step="10000"
                     value={actCost}
                     onChange={(e) => setActCost(Number(e.target.value))}

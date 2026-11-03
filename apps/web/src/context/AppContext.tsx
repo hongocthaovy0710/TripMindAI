@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import type { Trip, Notification } from '../types';
+import { withTripCosts } from '../utils/tripBudget';
 
 interface AppContextType {
   favorites: string[];          // place/hotel IDs
@@ -50,7 +51,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addTrip = useCallback((trip: Trip) => {
     setSavedTrips((prev) => {
-      const next = [trip, ...prev.filter((t) => t.id !== trip.id)];
+      const next = [withTripCosts(trip), ...prev.filter((t) => t.id !== trip.id)];
       save(TRIPS_KEY, next);
       return next;
     });
@@ -76,7 +77,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateTrip = useCallback((trip: Trip) => {
     setSavedTrips((prev) => {
-      const next = prev.map((t) => (t.id === trip.id ? trip : t));
+      const next = prev.map((t) => (t.id === trip.id ? withTripCosts(trip) : t));
       save(TRIPS_KEY, next);
       return next;
     });
