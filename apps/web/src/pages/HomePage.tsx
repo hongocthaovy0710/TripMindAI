@@ -73,7 +73,7 @@ export default function HomePage() {
             <button type="submit">🔍 Tìm kiếm</button>
           </form>
           <div className="hero-ctas">
-            <button className="cta-primary" onClick={() => isLoggedIn ? navigate('/trips/create') : navigate('/login')}>
+            <button className="cta-primary" onClick={() => isLoggedIn ? navigate('/create-trip') : navigate('/login')}>
               ✨ Tạo chuyến đi với AI
             </button>
             <button className="cta-secondary" onClick={() => navigate('/explore')}>
@@ -240,7 +240,7 @@ export default function HomePage() {
           <p>Hàng nghìn người dùng đã lập kế hoạch du lịch thông minh hơn với TripMind AI.</p>
           <button
             className="cta-primary"
-            onClick={() => isLoggedIn ? navigate('/trips/create') : navigate('/register')}
+            onClick={() => isLoggedIn ? navigate('/create-trip') : navigate('/login')}
           >
             ✨ {isLoggedIn ? 'Tạo chuyến đi mới' : 'Bắt đầu miễn phí'}
           </button>
