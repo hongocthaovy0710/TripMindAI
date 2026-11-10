@@ -90,6 +90,8 @@ Toàn bộ tài liệu phân tích và đặc tả sản phẩm nằm trong thư
 
 > 💻 **Chạy thử app:** xem hướng dẫn tại [`apps/README.md`](./apps/README.md).
 
+> **Làm việc nhóm:** xem [tiến độ theo tuần](./docs/weekly-progress.md) và [hướng dẫn bàn giao](./docs/team-onboarding.md) để nắm chức năng hiện có, giới hạn lưu trữ và backlog.
+
 ### Chương 7 — Tái cấu trúc & Review Mã nguồn cùng AI
 
 > Giai đoạn **nâng cao chất lượng mã nguồn**. AI đóng vai trò kiểm tra chất lượng,

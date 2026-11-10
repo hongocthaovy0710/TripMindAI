@@ -2533,3 +2533,29 @@ input, select, textarea {
 .packing-item-row .checklist-item { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .packing-add-form { display: grid; gap: 10px; margin-top: 16px; }
 .packing-add-form input { min-width: 0; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+.day-timeline-card.inactive-day { display: none; }
+.hero-actions { flex-wrap: wrap; }
+@media print {
+  body:has(.trip-detail-page) .navbar,
+  body:has(.trip-detail-page) .footer,
+  body:has(.trip-detail-page) .toast-container,
+  .trip-detail-page .hero-actions,
+  .trip-detail-page .btn-back,
+  .trip-detail-page .day-tabs-bar,
+  .trip-detail-page .day-header-row button,
+  .trip-detail-page .btn-del,
+  .trip-detail-page .btn-text-sm,
+  .trip-detail-page form,
+  .trip-detail-page .modal-overlay { display: none !important; }
+  .trip-detail-page .day-timeline-card.inactive-day { display: block; }
+  .trip-detail-page .trip-detail-hero { background: none !important; min-height: auto; color: #000; padding: 16px 0; }
+  .trip-detail-page .hero-inner { padding-top: 0; }
+  .trip-detail-page .hero-content h1,
+  .trip-detail-page .hero-content p,
+  .trip-detail-page .stat-box .lbl,
+  .trip-detail-page .stat-box .val { color: #000 !important; text-shadow: none; }
+  .trip-detail-page .trip-detail-body { display: block; padding: 0; }
+  .trip-detail-page .day-timeline-card { break-before: auto; box-shadow: none; border: 1px solid #ccc; margin-bottom: 20px; }
+  .trip-detail-page .timeline-item, .trip-detail-page .sidebar-card { break-inside: avoid; }
+  .trip-detail-page .page-container { max-width: none; width: 100%; }
+}

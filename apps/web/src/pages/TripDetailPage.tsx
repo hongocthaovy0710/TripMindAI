@@ -5,6 +5,7 @@ import { api } from '../api';
 import type { Activity, TripStatus } from '../types';
 import { createPackingChecklist } from '../utils/packingChecklist';
 import { budgetSummary } from '../utils/tripBudget';
+import { downloadTrip } from '../utils/tripExport';
 
 export default function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -158,6 +159,9 @@ export default function TripDetailPage() {
               ← Tất cả chuyến đi
             </Link>
             <div className="hero-actions">
+              <button className="btn-quiet" onClick={() => downloadTrip({ ...trip, packingChecklist: checklist })}>
+                📥 Xuất JSON
+              </button>
               <button className="btn-quiet" onClick={() => window.print()}>
                 🖨️ In lịch trình
               </button>
@@ -231,12 +235,10 @@ export default function TripDetailPage() {
           </div>
 
           {/* Current day activities */}
-          {trip.itinerary
-            .filter((d) => d.day === activeDay)
-            .map((day) => {
+          {trip.itinerary.map((day) => {
               const dayIdx = trip.itinerary.findIndex((d) => d.day === day.day);
               return (
-                <div key={day.day} className="day-timeline-card">
+                <div key={day.day} className={`day-timeline-card ${day.day !== activeDay ? 'inactive-day' : ''}`}>
                   <div className="day-header-row">
                     <h2>📅 Lịch trình Ngày {day.day}</h2>
                     <button

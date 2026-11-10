@@ -14,6 +14,8 @@ apps/
 
 ## Cách chạy
 
+Thành viên mới: đọc [bàn giao](../docs/team-onboarding.md) và [tiến độ tuần](../docs/weekly-progress.md). Giao diện hiện lưu chuyến đi trong localStorage; API có SQLite nhưng chưa đồng bộ luồng lưu chuyến đi trên giao diện.
+
 ### 1. Backend (cổng 8000)
 
 ```bash

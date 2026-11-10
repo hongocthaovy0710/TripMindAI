@@ -31,3 +31,18 @@ Giao diện lưu chuyến đi và yêu thích trong localStorage của trình du
 - Tính lại tổng từ hoạt động khi lưu/cập nhật; chi phí bằng 0 được giữ nguyên; chặn chi phí âm và tên chỉ chứa khoảng trắng khi thêm hoạt động.
 - Kiểm tra: `npm test`, `npm run build`; giảm ngân sách xuống thấp hơn tổng hoạt động, thêm/xóa hoạt động rồi tải lại.
 - Tiếp theo: xuất lịch trình và chuẩn bị tài liệu cho thành viên mới.
+
+## Mốc 10/11/2026 — Xuất lịch trình và bàn giao
+
+- Tải lịch trình JSON có phiên bản schema, đầy đủ các ngày và checklist; loại bỏ ID nội bộ và dữ liệu tài khoản khỏi file xuất.
+- Bản in hiển thị tất cả các ngày thay vì chỉ ngày đang chọn; ẩn điều hướng và nút thao tác.
+- Có hướng dẫn thành viên mới, giới hạn lưu trữ, backlog có tiêu chí nghiệm thu và mẫu issue tuần.
+- CI bổ sung kiểm thử và build frontend. Kiểm tra local: `npm test`, `npm run build`; tải JSON và xem bản in từ trang chi tiết.
+- Tiếp theo: ưu tiên đồng bộ API và cô lập dữ liệu tài khoản theo [backlog bàn giao](team-onboarding.md).
+
+## Kết quả kiểm tra thực tế ngày 16/11/2026
+
+- Node.js 26.13.0: `npm test` đạt 7/7 bài kiểm thử (tìm không dấu/lọc/sắp xếp, checklist mặc định độc lập, biên ngân sách và tổng hoạt động, JSON đủ ngày và loại bỏ ID nội bộ, tên file xuất).
+- `npm run build` đạt, gồm kiểm tra TypeScript và bản production Vite. `git diff --check` không có lỗi whitespace.
+- Browser access host không khả dụng trong phiên làm việc, nên chưa kiểm chứng UI trực tiếp, tải file, bản in và bố cục mobile. Thực hiện checklist thủ công trong tài liệu bàn giao trước khi phát hành.
+- Không thay backend trong đợt này; chưa chạy lại bộ pytest. Các chức năng mới vẫn lưu localStorage theo kiến trúc giao diện hiện có.
