@@ -88,6 +88,7 @@ export const api = {
     request<Itinerary>("/trips/generate", {
       method: "POST",
       body: JSON.stringify({ destination, days, budget, preferences }),
+      signal: AbortSignal.timeout(15000),
     }),
   saveTrip: (t: Itinerary) =>
     request<{ id: string }>("/trips", { method: "POST", body: JSON.stringify(t) }),

@@ -1,7 +1,9 @@
-import { useNavigate } from 'react-router-dom';
+import TravelImage from './TravelImage';
+import { Link } from 'react-router-dom';
 import type { Place } from '../types';
 import { useApp } from '../context/AppContext';
 import { budgetSummary } from '../utils/tripBudget';
+import { resolveDestination } from '../utils/tripSuggestions';
 
 interface Props {
   place: Place;
@@ -10,7 +12,6 @@ interface Props {
 
 export function PlaceCard({ place, onAddToTrip }: Props) {
   const { isFavorite, toggleFavorite } = useApp();
-  const navigate = useNavigate();
   const fav = isFavorite(place.id);
 
   const CATEGORY_LABELS: Record<string, string> = {
@@ -23,18 +24,16 @@ export function PlaceCard({ place, onAddToTrip }: Props) {
   };
 
   return (
-    <div className="place-card" onClick={() => navigate(`/places/${place.id}`)}>
+    <div className="place-card">
       <div className="card-image-wrap">
-        <img
+        <Link to={`/places/${place.id}`} aria-label={`Khám phá ${place.name}`}>
+        <TravelImage
           src={place.image}
           alt={place.name}
           className="card-image"
           loading="lazy"
-          onError={(e) => {
-            (e.target as HTMLImageElement).src =
-              'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=400&q=70';
-          }}
         />
+        </Link>
         <button
           className={`fav-btn ${fav ? 'active' : ''}`}
           onClick={(e) => { e.stopPropagation(); toggleFavorite(place.id); }}
@@ -45,11 +44,11 @@ export function PlaceCard({ place, onAddToTrip }: Props) {
         <span className="cat-badge">{CATEGORY_LABELS[place.category] ?? place.category}</span>
       </div>
       <div className="card-body">
-        <h3 className="card-title">{place.name}</h3>
+        <h3 className="card-title"><Link to={`/places/${place.id}`}>{place.name}</Link></h3>
         <div className="card-location">📍 {place.location}</div>
         <div className="card-meta">
-          <span className="rating">⭐ {place.rating}</span>
-          <span className="review-count">({place.reviewCount.toLocaleString()})</span>
+          {place.rating > 0 && <span className="rating">⭐ {place.rating}</span>}
+          {place.reviewCount > 0 && <span className="review-count">({place.reviewCount.toLocaleString()})</span>}
           <span className="price-tag">{place.priceLabel ?? `${place.price.toLocaleString('vi-VN')}đ`}</span>
         </div>
         <p className="card-desc">{place.description.slice(0, 80)}…</p>
@@ -73,22 +72,19 @@ interface HotelProps {
 
 export function HotelCard({ hotel, onAddToTrip }: HotelProps) {
   const { isFavorite, toggleFavorite } = useApp();
-  const navigate = useNavigate();
   const fav = isFavorite(hotel.id);
 
   return (
-    <div className="place-card" onClick={() => navigate(`/hotels/${hotel.id}`)}>
+    <div className="place-card">
       <div className="card-image-wrap">
-        <img
+        <Link to={`/hotels/${hotel.id}`} aria-label={`Xem ${hotel.name}`}>
+        <TravelImage
           src={hotel.image}
           alt={hotel.name}
           className="card-image"
           loading="lazy"
-          onError={(e) => {
-            (e.target as HTMLImageElement).src =
-              'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=400&q=70';
-          }}
         />
+        </Link>
         <button
           className={`fav-btn ${fav ? 'active' : ''}`}
           onClick={(e) => { e.stopPropagation(); toggleFavorite(hotel.id); }}
@@ -99,11 +95,11 @@ export function HotelCard({ hotel, onAddToTrip }: HotelProps) {
         <span className="cat-badge">🏨 {hotel.type === 'homestay' ? 'Homestay' : hotel.type === 'villa' ? 'Villa' : hotel.type === 'hostel' ? 'Hostel' : 'Khách sạn'}</span>
       </div>
       <div className="card-body">
-        <h3 className="card-title">{hotel.name}</h3>
+        <h3 className="card-title"><Link to={`/hotels/${hotel.id}`}>{hotel.name}</Link></h3>
         <div className="card-location">📍 {hotel.location}</div>
         <div className="card-meta">
-          <span className="rating">⭐ {hotel.rating}</span>
-          <span className="review-count">({hotel.reviewCount.toLocaleString()})</span>
+          {hotel.rating > 0 && <span className="rating">⭐ {hotel.rating}</span>}
+          {hotel.reviewCount > 0 && <span className="review-count">({hotel.reviewCount.toLocaleString()})</span>}
           <span className="price-tag">{hotel.pricePerNight.toLocaleString('vi-VN')}đ/đêm</span>
         </div>
         <div className="amenities-row">
@@ -145,7 +141,7 @@ export function TripCard({ trip, onDelete, onView }: TripCardProps) {
       <div
         className="trip-card-img"
         style={{
-          backgroundImage: `url(${trip.coverImage || 'https://images.unsplash.com/photo-1528127269322-539801943592?w=600&q=70'})`,
+          backgroundImage: `url(${resolveDestination(trip.destination, trip.destinationId)?.image || trip.coverImage || '/images/fallback.svg'})`,
         }}
       >
         <span className={`status-chip ${st.cls}`}>{st.label}</span>

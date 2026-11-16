@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { AppProvider, useApp } from './context/AppContext';
 import Navbar from './components/Navbar';
@@ -18,10 +19,19 @@ import TripsPage from './pages/TripsPage';
 import TripDetailPage from './pages/TripDetailPage';
 import FavoritesPage from './pages/FavoritesPage';
 import ProfilePage from './pages/ProfilePage';
+import PhotoCreditsPage from './pages/PhotoCreditsPage';
 
 function ToastContainer() {
   const { notifications } = useApp();
-  const latest = notifications.slice(0, 3);
+  const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+  function dismiss(id: string) { setDismissed(previous => new Set([...previous, id])); }
+  useEffect(() => {
+    const timers = notifications.map(notification => setTimeout(() => {
+      setDismissed(previous => new Set([...previous, notification.id]));
+    }, Math.max(0, Date.parse(notification.createdAt) + 6000 - Date.now())));
+    return () => timers.forEach(clearTimeout);
+  }, [notifications]);
+  const latest = notifications.filter(notification => !dismissed.has(notification.id)).slice(0, 3);
 
   if (latest.length === 0) return null;
 
@@ -33,6 +43,7 @@ function ToastContainer() {
             {n.type === 'success' ? '✅' : n.type === 'warning' ? '⚠️' : 'ℹ️'}
           </span>
           <span className="toast-msg">{n.message}</span>
+          <button className="toast-dismiss" aria-label="Đóng thông báo" onClick={() => dismiss(n.id)}>✕</button>
         </div>
       ))}
     </div>
@@ -48,6 +59,8 @@ function MainLayout() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<LoginPage key="register" />} />
+          <Route path="/photo-credits" element={<PhotoCreditsPage />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/places/:id" element={<PlaceDetailPage />} />
           <Route path="/hotels" element={<HotelsPage />} />

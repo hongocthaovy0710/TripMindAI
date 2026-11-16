@@ -1,11 +1,13 @@
 import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { places } from '../data/places';
 import { destinations } from '../data/destinations';
 import { PlaceCard } from '../components/Cards';
 import { useApp } from '../context/AppContext';
 
 export default function RestaurantsPage() {
-  const [selectedDest, setSelectedDest] = useState<string>('all');
+  const [searchParams] = useSearchParams();
+  const [selectedDest, setSelectedDest] = useState<string>(searchParams.get('destination') || 'all');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 

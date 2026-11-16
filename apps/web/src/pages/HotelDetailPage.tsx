@@ -1,3 +1,4 @@
+import TravelImage from '../components/TravelImage';
 import { useState, type FormEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { hotels } from '../data/hotels';
@@ -55,20 +56,16 @@ export default function HotelDetailPage() {
       <div className="page-container detail-layout">
         <div className="detail-media-gallery">
           <div className="main-image-wrap">
-            <img
+            <TravelImage
               src={hotel.image}
               alt={hotel.name}
               className="main-img"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src =
-                  'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=70';
-              }}
             />
           </div>
           {hotel.images && hotel.images.length > 1 && (
             <div className="thumbnails-grid">
               {hotel.images.map((img, idx) => (
-                <img key={idx} src={img} alt="" className="thumb-img" />
+                <TravelImage key={idx} src={img} alt="" className="thumb-img" />
               ))}
             </div>
           )}
@@ -113,8 +110,8 @@ export default function HotelDetailPage() {
 
           <h1 className="detail-title">{hotel.name}</h1>
           <div className="detail-rating-row">
-            <span className="stars">⭐ {hotel.rating}</span>
-            <span className="reviews">({hotel.reviewCount.toLocaleString()} đánh giá)</span>
+            {hotel.rating > 0 && <span className="stars">⭐ {hotel.rating}</span>}
+            {hotel.reviewCount > 0 && <span className="reviews">({hotel.reviewCount.toLocaleString()} đánh giá)</span>}
             <span className="dot">•</span>
             <span className="location">📍 {hotel.location}</span>
           </div>

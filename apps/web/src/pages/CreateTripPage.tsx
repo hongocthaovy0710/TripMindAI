@@ -1,19 +1,16 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { destinations } from '../data/destinations';
-import { places } from '../data/places';
 import { useApp } from '../context/AppContext';
-import type { Trip, DayPlan, Activity } from '../types';
+import type { Trip, Place } from '../types';
+import { addPlaceToDay, resolveDestination } from '../utils/tripSuggestions';
+import { buildLocalItinerary } from '../utils/localItinerary';
+import { withTripCosts } from '../utils/tripBudget';
+import ItineraryPreview from '../components/ItineraryPreview';
+import TravelImage from '../components/TravelImage';
 
-const POPULAR_DESTS = [
-  { id: 'dalat', name: 'Đà Lạt', image: 'https://images.unsplash.com/photo-1528127269322-539801943592?w=400&q=70' },
-  { id: 'danang', name: 'Đà Nẵng', image: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=400&q=70' },
-  { id: 'hagiang', name: 'Hà Giang', image: 'https://images.unsplash.com/photo-1570197788417-0e82375c9371?w=400&q=70' },
-  { id: 'phuquoc', name: 'Phú Quốc', image: 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=400&q=70' },
-  { id: 'hoian', name: 'Hội An', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=70' },
-  { id: 'ninhbinh', name: 'Ninh Bình', image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=400&q=70' },
-];
+const POPULAR_DESTS = destinations.slice(0, 6);
 
 const PREFERENCE_OPTIONS = [
   { key: 'chill', label: 'Nghỉ dưỡng & Chill', icon: '🏖️' },
@@ -33,86 +30,34 @@ const BUDGET_PRESETS = [
 
 export default function CreateTripPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const initial = (location.state || {}) as { destination?: string; days?: number; budget?: string };
+  const budgetValues: Record<string, number> = { 'under1m': 1000000, '1m-3m': 2500000, '3m-5m': 5000000, '5m-10m': 8000000, 'over10m': 15000000 };
   const { addTrip, addNotification } = useApp();
 
-  const [destination, setDestination] = useState('Đà Nẵng');
-  const [days, setDays] = useState(3);
-  const [budget, setBudget] = useState(5000000);
+  const [destination, setDestination] = useState(initial.destination || 'Đà Nẵng');
+  const [days, setDays] = useState(initial.days || 3);
+  const [budget, setBudget] = useState(budgetValues[initial.budget || ''] || 5000000);
   const [selectedPrefs, setSelectedPrefs] = useState<string[]>(['chill', 'food']);
   const [travelers, setTravelers] = useState(2);
-  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(() => new Date().toLocaleDateString('en-CA'));
 
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [generatedTrip, setGeneratedTrip] = useState<Trip | null>(null);
+  const [showForm, setShowForm] = useState(true);
+
+  useEffect(() => {
+    if (!generatedTrip) return;
+    setShowForm(false);
+    const frame = requestAnimationFrame(() => document.getElementById('itinerary-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [generatedTrip?.id]);
 
   function togglePref(p: string) {
     setSelectedPrefs((prev) =>
       prev.includes(p) ? prev.filter((item) => item !== p) : [...prev, p]
     );
-  }
-
-  // Fallback itinerary generator using local data
-  function generateFallbackItinerary(destName: string, numDays: number, totalBudget: number): Trip {
-    const destObj = destinations.find(
-      (d) => d.name.toLowerCase().includes(destName.toLowerCase()) || destName.toLowerCase().includes(d.name.toLowerCase())
-    ) || destinations[0];
-
-    const destPlaces = places.filter((p) => p.destinationId === destObj.id);
-    const available = destPlaces.length > 0 ? destPlaces : places;
-
-    const itinerary: DayPlan[] = [];
-    let currentCost = 0;
-
-    for (let day = 1; day <= numDays; day++) {
-      const dayActivities: Activity[] = [];
-      const times = ['08:30', '11:45', '14:30', '19:00'];
-      const priorities: ('high' | 'medium' | 'low')[] = ['high', 'medium', 'high', 'low'];
-
-      for (let i = 0; i < 4; i++) {
-        const placeIdx = ((day - 1) * 4 + i) % available.length;
-        const p = available[placeIdx];
-        const cost = p.price || Math.floor((totalBudget / (numDays * 4)) * (0.6 + Math.random() * 0.5));
-        currentCost += cost;
-
-        dayActivities.push({
-          id: crypto.randomUUID(),
-          name: p.name,
-          time: times[i],
-          location: p.location,
-          cost: cost,
-          priority: priorities[i],
-          category: p.category,
-        });
-      }
-
-      itinerary.push({ day, activities: dayActivities });
-    }
-
-    return {
-      id: crypto.randomUUID(),
-      destination: destName,
-      destinationId: destObj.id,
-      coverImage: destObj.image,
-      days: numDays,
-      startDate,
-      budget: totalBudget,
-      estimated_cost: currentCost,
-      within_budget: currentCost <= totalBudget,
-      preferences: selectedPrefs,
-      status: 'planning',
-      travelers,
-      itinerary,
-      budgetBreakdown: {
-        hotel: Math.round(totalBudget * 0.35),
-        food: Math.round(totalBudget * 0.25),
-        transport: Math.round(totalBudget * 0.15),
-        activities: Math.round(totalBudget * 0.20),
-        shopping: 0,
-        other: Math.round(totalBudget * 0.05),
-      },
-      created_at: new Date().toISOString(),
-    };
   }
 
   async function handleGenerate(e: FormEvent) {
@@ -133,7 +78,8 @@ export default function CreateTripPage() {
       const res = await api.generate(destination, days, budget, selectedPrefs);
       const trip: Trip = {
         id: crypto.randomUUID(),
-        destination: res.destination || destination,
+        destination: res.destination || destination.trim(),
+        destinationId: resolveDestination(destination)?.id,
         days: res.days || days,
         budget: res.budget || budget,
         estimated_cost: res.estimated_cost ?? 0,
@@ -142,8 +88,7 @@ export default function CreateTripPage() {
         status: 'planning',
         startDate,
         travelers,
-        coverImage: destinations.find((d) => d.name.toLowerCase().includes(destination.toLowerCase()))?.image ||
-          'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&q=80',
+        coverImage: resolveDestination(destination)?.image || '/images/fallback.svg',
         itinerary: res.itinerary.map((d) => ({
           day: d.day,
           activities: d.activities.map((a) => ({
@@ -165,10 +110,10 @@ export default function CreateTripPage() {
         },
         created_at: new Date().toISOString(),
       };
-      setGeneratedTrip(trip);
+      setGeneratedTrip(withTripCosts(trip));
     } catch {
       // Fallback with rich data generator
-      const fallback = generateFallbackItinerary(destination, days, budget);
+      const fallback = buildLocalItinerary(destination.trim(), days, budget, selectedPrefs, travelers, startDate);
       setGeneratedTrip(fallback);
     } finally {
       clearTimeout(stepTimer1);
@@ -209,7 +154,8 @@ export default function CreateTripPage() {
 
       <div className="page-container planner-layout">
         {/* Form Panel */}
-        <div className="planner-form-card">
+        {generatedTrip && <div className="planner-adjust-bar"><span>?i?m ??n kh?c? M?t k? ho?ch m?i?</span><button className="btn-secondary" onClick={() => setShowForm(value => !value)}>{showForm ? 'Thu g?n t?y ch?nh ?' : 'T?y ch?nh & t?o l?i ?'}</button></div>}
+        <div className={`planner-form-card ${generatedTrip && !showForm ? 'planner-form-collapsed' : ''}`}>
           <form onSubmit={handleGenerate}>
             {/* Destination Selection */}
             <div className="form-group">
@@ -222,7 +168,7 @@ export default function CreateTripPage() {
                     className={`dest-chip-btn ${destination === d.name ? 'active' : ''}`}
                     onClick={() => setDestination(d.name)}
                   >
-                    <img src={d.image} alt={d.name} className="dest-chip-img" />
+                    <TravelImage src={d.image} alt={d.name} className="dest-chip-img" />
                     <span>{d.name}</span>
                   </button>
                 ))}
@@ -369,71 +315,16 @@ export default function CreateTripPage() {
           </div>
         )}
 
-        {/* Result Preview */}
-        {generatedTrip && !loading && (
-          <div className="generated-result-card">
-            <div className="result-header">
-              <div>
-                <span className="badge-pill">Lịch trình đã sẵn sàng!</span>
-                <h2>{generatedTrip.destination} — {generatedTrip.days} Ngày</h2>
-                <div className="result-meta">
-                  <span>💰 Ngân sách: {generatedTrip.budget.toLocaleString('vi-VN')}đ</span>
-                  <span>💸 Dự tính: {generatedTrip.estimated_cost.toLocaleString('vi-VN')}đ</span>
-                  <span className={`budget-tag ${generatedTrip.within_budget ? 'ok' : 'warn'}`}>
-                    {generatedTrip.within_budget ? '✓ Trong ngân sách' : '⚠️ Vượt ngân sách'}
-                  </span>
-                </div>
-              </div>
-              <button className="btn-primary-large" onClick={handleSaveTrip}>
-                💾 Lưu vào Chuyến đi của tôi →
-              </button>
-            </div>
-
-            {/* Timeline preview */}
-            <div className="itinerary-timeline">
-              {generatedTrip.itinerary.map((day, dIdx) => (
-                <div key={day.day} className="day-block">
-                  <h3 className="day-title">📅 Ngày {day.day}</h3>
-                  <div className="activities-list">
-                    {day.activities.map((act, aIdx) => (
-                      <div key={act.id || aIdx} className="activity-card">
-                        <div className="act-time">{act.time || '09:00'}</div>
-                        <div className="act-details">
-                          <h4>{act.name}</h4>
-                          <span className="act-loc">📍 {act.location}</span>
-                          <span className="act-cost">💰 {act.cost.toLocaleString('vi-VN')} VNĐ</span>
-                        </div>
-                        <div className="act-priority">
-                          <label>Ưu tiên:</label>
-                          <select
-                            value={act.priority}
-                            onChange={(e) =>
-                              updateActivityPriority(
-                                dIdx,
-                                aIdx,
-                                e.target.value as 'high' | 'medium' | 'low'
-                              )
-                            }
-                          >
-                            <option value="high">Cao ▲</option>
-                            <option value="medium">Vừa ■</option>
-                            <option value="low">Thấp ▽</option>
-                          </select>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="result-bottom-cta">
-              <button className="btn-primary-large" onClick={handleSaveTrip}>
-                🚀 Lưu & Bắt đầu chuyến đi này!
-              </button>
-            </div>
-          </div>
-        )}
+        {generatedTrip && !loading && <ItineraryPreview key={generatedTrip.id} trip={generatedTrip}
+          onSave={handleSaveTrip} onPriorityChange={updateActivityPriority}
+          onAddPlace={(place: Place, day: number) => {
+            setGeneratedTrip(withTripCosts(addPlaceToDay(generatedTrip, place, day)));
+            addNotification('?? th?m ?i?m d?ng v?o l?ch tr?nh.', 'success');
+          }}
+          onSelectHotel={(hotelId: string) => {
+            setGeneratedTrip({ ...generatedTrip, hotelId });
+            addNotification('?? l?u l?a ch?n l?u tr? cho chuy?n ?i.', 'success');
+          }} />}
       </div>
     </div>
   );

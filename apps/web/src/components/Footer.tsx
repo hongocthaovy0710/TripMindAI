@@ -16,7 +16,7 @@ export default function Footer() {
             <h4>Khám phá</h4>
             <Link to="/explore">Điểm đến</Link>
             <Link to="/hotels">Khách sạn</Link>
-            <Link to="/explore?cat=restaurant">Ẩm thực</Link>
+            <Link to="/restaurants">Ẩm thực</Link>
             <Link to="/transport">Di chuyển</Link>
           </div>
           <div className="footer-col">
@@ -24,13 +24,13 @@ export default function Footer() {
             <Link to="/">Về chúng tôi</Link>
             <Link to="/">Cách hoạt động</Link>
             <Link to="/">FAQ</Link>
-            <Link to="/trips/create">Tạo lịch trình</Link>
+            <Link to="/create-trip">Tạo lịch trình</Link>
           </div>
           <div className="footer-col">
             <h4>Hỗ trợ</h4>
             <Link to="/">Liên hệ</Link>
             <Link to="/">Điều khoản</Link>
-            <Link to="/">Chính sách bảo mật</Link>
+            <Link to="/photo-credits">Nguồn ảnh</Link>
           </div>
         </div>
       </div>

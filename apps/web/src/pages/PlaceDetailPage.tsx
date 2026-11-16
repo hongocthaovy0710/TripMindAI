@@ -1,3 +1,4 @@
+import TravelImage from '../components/TravelImage';
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { places } from '../data/places';
@@ -49,6 +50,8 @@ export default function PlaceDetailPage() {
       cost: currentPlace.price,
       priority: 'high' as const,
       category: currentPlace.category,
+      image: currentPlace.image,
+      placeId: currentPlace.id,
       time: '14:00',
     };
 
@@ -87,28 +90,20 @@ export default function PlaceDetailPage() {
         {/* Gallery */}
         <div className="detail-media-gallery">
           <div className="main-image-wrap">
-            <img
+            <TravelImage
               src={place.image}
               alt={place.name}
               className="main-img"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src =
-                  'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&q=70';
-              }}
             />
           </div>
           {place.images && place.images.length > 1 && (
             <div className="thumbnails-grid">
               {place.images.map((img, idx) => (
-                <img
+                <TravelImage
                   key={idx}
                   src={img}
                   alt={`${place.name} - ${idx}`}
                   className="thumb-img"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=300&q=70';
-                  }}
                 />
               ))}
             </div>

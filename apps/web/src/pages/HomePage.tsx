@@ -1,5 +1,6 @@
+import TravelImage from '../components/TravelImage';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { destinations } from '../data/destinations';
 import { places } from '../data/places';
 import { useAuth } from '../context/AuthContext';
@@ -105,20 +106,16 @@ export default function HomePage() {
 
         <div className="dest-grid">
           {filteredDests.slice(0, 6).map((dest) => (
-            <div
+            <Link
               key={dest.id}
               className="dest-card"
-              onClick={() => navigate(`/explore?dest=${dest.id}`)}
+              to={`/explore?destination=${dest.id}`}
             >
               <div className="dest-card-img-wrap">
-                <img
+                <TravelImage
                   src={dest.image}
                   alt={dest.name}
                   loading="lazy"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=400&q=70';
-                  }}
                 />
                 <div className="dest-card-overlay">
                   <span className="dest-rating">⭐ {dest.rating}</span>
@@ -130,10 +127,10 @@ export default function HomePage() {
                 <p className="dest-desc">{dest.description.slice(0, 70)}…</p>
                 <div className="dest-meta">
                   <span>{dest.placesCount} địa điểm</span>
-                  <button className="explore-btn">Khám phá →</button>
+                  <span className="explore-btn">Khám phá →</span>
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </section>

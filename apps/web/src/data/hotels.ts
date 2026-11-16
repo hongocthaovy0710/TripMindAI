@@ -1,6 +1,7 @@
 import type { Hotel } from '../types';
+import { localGuideHotels } from './localGuides.ts';
 
-export const hotels: Hotel[] = [
+const baseHotels: Hotel[] = [
   {
     id: 'dalat-ana-mandara',
     destinationId: 'dalat',
@@ -116,6 +117,11 @@ export const hotels: Hotel[] = [
     tags: ['di sản', 'sang trọng', 'lịch sử', '5 sao'],
   },
 ];
+
+const hotelPhotos = ['villa', 'hotel', 'homestay', 'resort', 'room', 'stay-villa', 'stay-pool', 'stay-lobby'];
+export const hotels: Hotel[] = [...baseHotels.map((hotel, index) => ({
+  ...hotel, image: `/images/${hotelPhotos[index]}.jpg`, images: undefined,
+})), ...localGuideHotels];
 
 export const getHotelById = (id: string) => hotels.find((h) => h.id === id);
 export const getHotelsByDestination = (destId: string) =>

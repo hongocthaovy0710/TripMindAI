@@ -1,4 +1,6 @@
+import TravelImage from '../components/TravelImage';
 import { useState, useMemo, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { hotels } from '../data/hotels';
 import { destinations } from '../data/destinations';
 import { HotelCard } from '../components/Cards';
@@ -6,7 +8,8 @@ import type { AccommodationType, Hotel } from '../types';
 import { useApp } from '../context/AppContext';
 
 export default function HotelsPage() {
-  const [selectedDest, setSelectedDest] = useState<string>('all');
+  const [searchParams] = useSearchParams();
+  const [selectedDest, setSelectedDest] = useState<string>(searchParams.get('destination') || 'all');
   const [selectedType, setSelectedType] = useState<AccommodationType | 'all'>('all');
   const [priceMax, setPriceMax] = useState<number>(6000000);
   const [minRating, setMinRating] = useState<number>(0);
@@ -198,7 +201,7 @@ export default function HotelsPage() {
             ) : (
               <form className="modal-form" onSubmit={handleConfirmBooking}>
                 <div className="hotel-brief">
-                  <img src={bookingHotel.image} alt={bookingHotel.name} className="hotel-brief-img" />
+                  <TravelImage src={bookingHotel.image} alt={bookingHotel.name} className="hotel-brief-img" />
                   <div>
                     <h4>{bookingHotel.name}</h4>
                     <p>📍 {bookingHotel.location}</p>

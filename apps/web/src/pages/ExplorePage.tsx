@@ -17,12 +17,12 @@ const CATEGORIES: { key: PlaceCategory | 'all'; label: string; icon: string }[] 
 
 export default function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialDest = searchParams.get('destination') || 'all';
-  const initialCat = (searchParams.get('category') as PlaceCategory) || 'all';
+  const initialDest = searchParams.get('destination') || searchParams.get('dest') || 'all';
+  const initialCat = ((searchParams.get('category') || searchParams.get('cat')) as PlaceCategory) || 'all';
 
   const [selectedDest, setSelectedDest] = useState<string>(initialDest);
   const [selectedCategory, setSelectedCategory] = useState<PlaceCategory | 'all'>(initialCat);
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>(searchParams.get('q') || '');
   const [priceFilter, setPriceFilter] = useState<number>(1000000);
   const [minRating, setMinRating] = useState<number>(0);
   const [selectedPlaceModal, setSelectedPlaceModal] = useState<Place | null>(null);
@@ -66,6 +66,8 @@ export default function ExplorePage() {
       cost: selectedPlaceModal.price,
       priority: 'medium' as const,
       category: selectedPlaceModal.category,
+      image: selectedPlaceModal.image,
+      placeId: selectedPlaceModal.id,
       time: '09:00',
     };
 

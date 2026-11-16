@@ -1,6 +1,7 @@
 import type { Place } from '../types';
+import { localGuidePlaces } from './localGuides.ts';
 
-export const places: Place[] = [
+const basePlaces: Place[] = [
   // ── ĐÀ LẠT ──────────────────────────────────────────────────────────────
   {
     id: 'dalat-ho-xuan-huong',
@@ -170,6 +171,15 @@ export const places: Place[] = [
     aiSuggestion: 'Hoàng hôn ở Bãi Trường là một trong những điểm ngắm hoàng hôn đẹp nhất Việt Nam.',
   },
 ];
+
+const placePhotos: Record<string, string> = {
+  'dalat-ho-xuan-huong': 'dalat', 'dalat-doi-che': 'cau-dat', 'dalat-lang-biang': 'mountain',
+  'dalat-quan-cafe-the-married-beans': 'cafe', 'dalat-nha-hang-long-hoa': 'dining', 'dalat-cho-dem': 'market',
+  'danang-my-khe': 'beach', 'danang-cau-rong': 'cau-rong', 'hoian-pho-co': 'hoian', 'phuquoc-bai-truong': 'phuquoc-beach',
+};
+export const places: Place[] = [...basePlaces.map(place => ({
+  ...place, image: `/images/${placePhotos[place.id]}.jpg`, images: undefined,
+})), ...localGuidePlaces];
 
 export const getPlaceById = (id: string) => places.find((p) => p.id === id);
 export const getPlacesByDestination = (destId: string) =>

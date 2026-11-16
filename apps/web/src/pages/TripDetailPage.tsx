@@ -6,6 +6,9 @@ import type { Activity, TripStatus } from '../types';
 import { createPackingChecklist } from '../utils/packingChecklist';
 import { budgetSummary } from '../utils/tripBudget';
 import { downloadTrip } from '../utils/tripExport';
+import { activityImage, addPlaceToDay, mapsUrl, resolveDestination } from '../utils/tripSuggestions';
+import TravelImage from '../components/TravelImage';
+import TripSuggestions from '../components/TripSuggestions';
 
 export default function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -149,7 +152,7 @@ export default function TripDetailPage() {
         className="trip-detail-hero"
         style={{
           backgroundImage: `linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.7)), url(${
-            trip.coverImage || 'https://images.unsplash.com/photo-1528127269322-539801943592?w=1200&q=80'
+            resolveDestination(trip.destination, trip.destinationId)?.image || trip.coverImage || '/images/fallback.svg'
           })`,
         }}
       >
@@ -255,6 +258,7 @@ export default function TripDetailPage() {
                         <div className="timeline-time">{act.time || '09:00'}</div>
                         <div className="timeline-marker" />
                         <div className="timeline-content">
+                          <TravelImage className="saved-activity-image" src={activityImage(act, trip.destination)} alt={`Ảnh minh họa ${act.name}`} />
                           <div className="content-top">
                             <h4>{act.name}</h4>
                             <div className="priority-control">
@@ -286,6 +290,7 @@ export default function TripDetailPage() {
                             <span>📍 {act.location}</span>
                             <span className="dot">•</span>
                             <span>💰 {act.cost.toLocaleString('vi-VN')} VNĐ</span>
+                            <a className="activity-map-link" href={mapsUrl(`${act.name} ${act.location || trip.destination}`)} target="_blank" rel="noopener noreferrer">Xem bản đồ ↗</a>
                           </div>
                         </div>
                       </div>
@@ -376,6 +381,10 @@ export default function TripDetailPage() {
           </div>
         </div>
       </div>
+
+      <div className="page-container saved-trip-suggestions"><TripSuggestions trip={trip} dayNumber={activeDay}
+        onAddPlace={(place, day) => { updateTrip(addPlaceToDay(trip, place, day)); addNotification('Đã thêm điểm dừng.', 'success'); }}
+        onSelectHotel={(hotelId) => { updateTrip({ ...trip, hotelId }); addNotification('Đã lưu lựa chọn lưu trú.', 'success'); }} /></div>
 
       {/* Add Activity Modal */}
       {newActModal !== null && (
