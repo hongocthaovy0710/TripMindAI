@@ -1,10 +1,14 @@
 # Tiến độ theo tuần và bàn giao TripMind AI
 
+## Cập nhật thực tế 16/11/2026 — Giao diện và gợi ý lịch trình
+
+Đã cập nhật Navbar, responsive và bộ ảnh; thiết kế lại kết quả lịch trình với ảnh hoạt động, gợi ý lưu trú/ăn uống/điểm chơi/thuê xe theo điểm đến. Xem [chi tiết và kiểm tra](ui-refresh.md). Các thay đổi của đợt này dùng ngày thực tế, tách với bốn mốc hồi tố bên dưới.
+
 ## Mốc kế hoạch 22/09/2026 — Chuyển từ thiết kế sang triển khai
 
 Ghi chú bổ sung ngày 10/12/2026. Lịch sử Git ghi nhận tài liệu Chương 4 ngày 15/09 và tài liệu kiến trúc, cơ sở dữ liệu, API cùng bản ứng dụng full-stack ngày 29/09. Mốc 22/09 dùng để theo dõi phần chuyển tiếp giữa hai đợt. Các việc thuộc mốc này gồm chốt luồng tạo và lưu lịch trình, đối chiếu mô hình dữ liệu với API và chuẩn bị tích hợp frontend/backend. Ngày hoàn thành từng việc trong tuần 22/09 chưa được xác nhận.
 
-Các mốc dưới đây được bổ sung hồi tố ngày 16/11/2026 theo lịch thứ Ba do chủ dự án yêu cầu. Ngày author và committer của bốn commit được đặt theo mốc kế hoạch; đây không phải bằng chứng công việc đã diễn ra trong các tuần đó. Lịch sử có sẵn được giữ nguyên, bao gồm commit ngày 08/11/2026, nên ngày commit có thể không tăng dần theo quan hệ cha/con.
+Các mốc 20/10–10/11 được bổ sung hồi tố ngày 16/11/2026 theo lịch thứ Ba do chủ dự án yêu cầu. Ngày author và committer của bốn commit được đặt theo mốc kế hoạch; đây không phải bằng chứng công việc đã diễn ra trong các tuần đó. Lịch sử có sẵn được giữ nguyên, bao gồm commit ngày 08/11/2026, nên ngày commit có thể không tăng dần theo quan hệ cha/con.
 
 ## Mốc 20/10/2026 — Tìm và sắp xếp chuyến đi
 
