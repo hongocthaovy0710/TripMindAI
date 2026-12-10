@@ -1,11 +1,35 @@
 # TripMind AI 🧠✈️
 
-> **Ứng dụng lập kế hoạch du lịch thông minh bằng AI**
+> **Ứng dụng web lập và quản lý lịch trình du lịch**
 
-TripMind AI là ứng dụng web sử dụng trí tuệ nhân tạo giúp người dùng tạo lịch trình
-du lịch **cá nhân hóa, tối ưu chi phí** chỉ trong vài phút. Người dùng chỉ cần nhập
-điểm đến, số ngày, ngân sách và sở thích — AI sẽ sinh ra một lịch trình chi tiết
-theo từng ngày kèm ước tính chi phí.
+TripMind AI tìm điểm đến và gợi ý lịch trình theo ngày dựa trên sở thích của người dùng. Bạn có thể chỉnh hoạt động, theo dõi ngân sách, chuẩn bị hành lý và xuất lịch.
+
+## Chạy thử trên Windows
+
+Nếu đã cài các phụ thuộc, chạy lệnh sau tại thư mục gốc.
+
+```powershell
+.\start.ps1
+```
+
+- Mở [giao diện TripMind AI](http://localhost:5173) và chọn **Lên lịch chuyến đi**.
+- Mở [Swagger UI](http://127.0.0.1:8000/docs) để thử `GET /api/v1/health` hoặc `GET /api/v1/places/search`.
+- Khi cài lần đầu, làm theo [hướng dẫn thiết lập frontend và backend](./apps/README.md#cách-chạy).
+
+## Tính năng hiện có
+
+- Khám phá địa điểm từ các nguồn công khai, với bộ sưu tập cục bộ cho những điểm đến đã thu thập.
+- Tạo lịch trình, đổi ngày khởi hành, thêm hoặc chuyển hoạt động giữa các ngày và đánh dấu điểm đã ghé thăm.
+- Quản lý ngân sách dự kiến, ghi chú, checklist hành lý và nơi lưu trú đã chọn.
+- Xuất dữ liệu chuyến đi dạng JSON, tải lịch khởi hành dạng ICS hoặc in lịch trình.
+
+Trình lập lịch trên web hiện dùng quy tắc sắp xếp và dữ liệu địa điểm. Lưu chuyến đi, mục yêu thích và sở thích sử dụng bộ nhớ của trình duyệt hiện tại. [Chi tiết nguồn dữ liệu và phạm vi](./docs/place-discovery.md)
+
+## Kiểm thử
+
+- Trong `apps/web`, chạy `npm test` và `npm run build`.
+- Trong `apps/api`, chạy `python -m pytest -q` bằng môi trường Python đã cài phụ thuộc.
+- Xem [quy trình GitHub Actions](./.github/workflows/test.yml) và [ghi chép tiến độ](./docs/weekly-progress.md) để đối chiếu kết quả kiểm tra theo phiên bản.
 
 ---
 
@@ -17,8 +41,8 @@ theo từng ngày kèm ước tính chi phí.
 | **Môn học** | Chuyên đề 4: AI Product Development |
 | **Loại sản phẩm** | Ứng dụng web (responsive) |
 | **Lĩnh vực** | Du lịch + Trí tuệ nhân tạo (AI) |
-| **Giai đoạn hiện tại** | Phân tích & Đặc tả yêu cầu (Discovery & Specification) |
-| **Ngày cập nhật** | 08/09/2026 |
+| **Giai đoạn hiện tại** | Bản demo React và FastAPI chạy cục bộ |
+| **Ngày cập nhật** | 10/12/2026 |
 
 ---
 
@@ -27,8 +51,7 @@ theo từng ngày kèm ước tính chi phí.
 **Vấn đề:** Lập kế hoạch du lịch tốn nhiều thời gian, thông tin phân mảnh, khó tối ưu
 chi phí và thiếu cá nhân hóa.
 
-**Giải pháp:** TripMind AI dùng AI để tự động tạo lịch trình cá nhân hóa, ước tính
-chi phí và cho phép quản lý các chuyến đi — tất cả trong một ứng dụng web duy nhất.
+**Giải pháp** là tập hợp tìm kiếm điểm đến, gợi ý lịch trình theo sở thích, ước tính chi phí và quản lý chuyến đi trong cùng một ứng dụng.
 
 ---
 
