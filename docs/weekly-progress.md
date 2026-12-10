@@ -4,12 +4,18 @@
 
 - Từ khóa và bộ lọc trang Khám phá được khôi phục từ URL. Lọc theo chi phí tối đa chỉ hiển thị địa điểm có giá đã biết.
 - Khi yêu cầu tìm kiếm quá thời gian chờ, ứng dụng thử dùng bộ sưu tập cục bộ. Truy vấn khác vẫn có thể tải lại bộ sưu tập sau một lỗi tải tạm thời.
-- Ngày 10/12, frontend đạt 25 bài kiểm thử và build production thành công. Backend đạt 67 bài kiểm thử. Quy trình backend chạy đủ 5 nhóm, gồm nhóm xác minh địa điểm mới. Phiên này chưa kiểm được thao tác trên trình duyệt vì dịch vụ điều khiển trình duyệt không khả dụng.
+- Commit `ef53e26` cập nhật giao diện, cho phép sửa và chuyển hoạt động giữa các ngày, lưu ghi chú chuyến đi và xuất lịch khởi hành dạng ICS.
+- Ngày 10/12, phiên bản `ef53e26` đạt 28 bài kiểm thử frontend, build production thành công và đạt 67 bài kiểm thử backend. Đã kiểm tra API qua frontend proxy và gọi trực tiếp endpoint tìm kiếm. Thao tác và bố cục trên trình duyệt chưa được xác minh trong đợt này.
 
-## Tuần 30/11–06/12/2026 — Tổng hợp hạng mục khám phá điểm đến
+## Tuần 30/11–06/12/2026 — Ghi nhận tiến độ hồi tố
 
-- Đưa phần tìm địa điểm từ nhiều nguồn, kiểm tra tọa độ, bộ sưu tập dùng khi mất kết nối và ghi công ảnh vào bàn giao. Lịch trình lưu giữ tên, nguồn và ảnh của điểm dừng tìm được. Chi tiết trong [hướng dẫn nguồn dữ liệu](place-discovery.md).
-- Ghi nhận ngày 10/12/2026. Khoảng tuần dùng để nhóm hạng mục bàn giao. Thời điểm triển khai trong tuần chưa được xác nhận.
+- Lịch sử Git hiện có chưa ghi nhận commit trong tuần này. Chưa có bằng chứng để xác nhận hạng mục nào đã hoàn thành trong khoảng thời gian này.
+- Mốc tiếp theo có bằng chứng là ngày 10/12/2026. Commit `ed58a43` bàn giao tìm địa điểm từ nhiều nguồn, kiểm tra tọa độ, dữ liệu dự phòng và ghi công ảnh. Chi tiết trong [hướng dẫn nguồn dữ liệu](place-discovery.md).
+
+## Tuần 23–29/11/2026 — Ghi nhận tiến độ hồi tố
+
+- Lịch sử Git hiện có chưa ghi nhận commit trong tuần này. Chưa có bằng chứng để xác nhận hạng mục nào đã hoàn thành trong khoảng thời gian này.
+- Mốc trước đó có bằng chứng là ngày 16/11/2026. Commit `6e5f4b9` ghi nhận giao diện lịch trình, ảnh địa điểm và gợi ý theo điểm đến. Chi tiết trong [ghi chú cập nhật giao diện](ui-refresh.md).
 
 ## Cập nhật thực tế 16/11/2026 — Giao diện và gợi ý lịch trình
 
