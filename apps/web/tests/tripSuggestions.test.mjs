@@ -63,6 +63,18 @@ test('unknown destinations retain their name and have no unrelated business or d
   assert.ok(trip.itinerary.flatMap(day => day.activities).every(activity => activity.location === 'Côn Đảo' && !activity.placeId));
 });
 
+test('adding from discovery targets the selected day and rejects duplicate spots on that day', () => {
+  const trip = buildLocalItinerary('Đà Lạt', 2, 1000000, [], 1, '2026-12-31');
+  const place = places.find(place => place.destinationId === 'dalat');
+  const empty = { ...trip, itinerary: trip.itinerary.map(day => ({ ...day, activities: [] })) };
+  const added = addPlaceToDay(empty, place, 2);
+  assert.equal(added.itinerary[0], empty.itinerary[0]);
+  assert.equal(added.itinerary[1].date, '2027-01-01');
+  assert.equal(added.itinerary[1].activities[0].placeId, place.id);
+  assert.equal(addPlaceToDay(added, place, 2), added);
+  assert.equal(addPlaceToDay(added, place, 3), added);
+});
+
 test('activity illustrations distinguish sightseeing from meals, and maps queries are encoded', () => {
   assert.equal(activityImage({ name: 'Tham quan trung tâm' }, 'Đà Nẵng'), '/images/danang.jpg');
   assert.equal(activityImage({ name: 'Ăn trưa đặc sản' }, 'Đà Nẵng'), '/images/food.jpg');

@@ -1,11 +1,10 @@
-import TravelImage from '../components/TravelImage';
-import { useState, useMemo, type FormEvent } from 'react';
+import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { hotels } from '../data/hotels';
 import { destinations } from '../data/destinations';
 import { HotelCard } from '../components/Cards';
 import type { AccommodationType, Hotel } from '../types';
-import { useApp } from '../context/AppContext';
+import SaveToTripDialog from '../components/SaveToTripDialog';
 
 export default function HotelsPage() {
   const [searchParams] = useSearchParams();
@@ -14,11 +13,7 @@ export default function HotelsPage() {
   const [priceMax, setPriceMax] = useState<number>(6000000);
   const [minRating, setMinRating] = useState<number>(0);
   const [selectedAmenity, setSelectedAmenity] = useState<string>('all');
-  const [bookingHotel, setBookingHotel] = useState<Hotel | null>(null);
-  const [bookingDates, setBookingDates] = useState({ checkIn: '2026-10-15', checkOut: '2026-10-18', guests: 2 });
-  const [isBooked, setIsBooked] = useState(false);
-
-  const { addNotification } = useApp();
+  const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
 
   const allAmenities = useMemo(() => {
     const set = new Set<string>();
@@ -37,16 +32,6 @@ export default function HotelsPage() {
     });
   }, [selectedDest, selectedType, priceMax, minRating, selectedAmenity]);
 
-  function handleConfirmBooking(e: FormEvent) {
-    e.preventDefault();
-    if (!bookingHotel) return;
-    setIsBooked(true);
-    addNotification(`Đặt phòng thành công tại ${bookingHotel.name}! Đã gửi email xác nhận.`, 'success');
-    setTimeout(() => {
-      setIsBooked(false);
-      setBookingHotel(null);
-    }, 2000);
-  }
 
   return (
     <div className="hotels-page">
@@ -55,7 +40,7 @@ export default function HotelsPage() {
         <div className="banner-content">
           <span className="badge-pill">Lưu trú & Nghỉ dưỡng 🏨</span>
           <h1>Khách sạn & Homestay được yêu thích nhất</h1>
-          <p>Từ homestay đồi thông thơ mộng đến resort ven biển 5 sao đẳng cấp với giá tốt nhất</p>
+          <p>Lọc theo điểm đến, giá tham khảo và tiện nghi. Lưu nơi bạn cân nhắc vào chuyến đi.</p>
         </div>
       </section>
 
@@ -137,7 +122,7 @@ export default function HotelsPage() {
         </aside>
 
         {/* Main List */}
-        <main className="explore-main">
+        <div className="explore-main">
           {/* Type filters */}
           <div className="category-scroll-bar">
             {[
@@ -169,7 +154,7 @@ export default function HotelsPage() {
                 <HotelCard
                   key={h.id}
                   hotel={h}
-                  onAddToTrip={(hotel) => setBookingHotel(hotel)}
+                  onAddToTrip={setSelectedHotel}
                 />
               ))}
             </div>
@@ -180,88 +165,10 @@ export default function HotelsPage() {
               <p>Vui lòng nâng mức giá tối đa hoặc chọn điểm đến khác.</p>
             </div>
           )}
-        </main>
+        </div>
       </div>
 
-      {/* Booking Modal */}
-      {bookingHotel && (
-        <div className="modal-overlay" onClick={() => !isBooked && setBookingHotel(null)}>
-          <div className="modal-dialog booking-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Đặt phòng tại {bookingHotel.name}</h3>
-              <button className="close-btn" onClick={() => setBookingHotel(null)}>✕</button>
-            </div>
-            {isBooked ? (
-              <div className="modal-success-body">
-                <div className="success-icon">🎉</div>
-                <h3>Đặt phòng thành công!</h3>
-                <p>Mã đặt phòng <strong>#TM-{Math.floor(100000 + Math.random() * 900000)}</strong> đã được ghi nhận.</p>
-                <p className="sub-text">TripMind AI đã tự động cập nhật chi phí lưu trú vào kế hoạch của bạn.</p>
-              </div>
-            ) : (
-              <form className="modal-form" onSubmit={handleConfirmBooking}>
-                <div className="hotel-brief">
-                  <TravelImage src={bookingHotel.image} alt={bookingHotel.name} className="hotel-brief-img" />
-                  <div>
-                    <h4>{bookingHotel.name}</h4>
-                    <p>📍 {bookingHotel.location}</p>
-                    <p className="price-bold">{bookingHotel.pricePerNight.toLocaleString('vi-VN')}đ / đêm</p>
-                  </div>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-col">
-                    <label>Ngày nhận phòng</label>
-                    <input
-                      type="date"
-                      value={bookingDates.checkIn}
-                      onChange={(e) => setBookingDates({ ...bookingDates, checkIn: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div className="form-col">
-                    <label>Ngày trả phòng</label>
-                    <input
-                      type="date"
-                      value={bookingDates.checkOut}
-                      onChange={(e) => setBookingDates({ ...bookingDates, checkOut: e.target.value })}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label>Số lượng khách</label>
-                  <select
-                    value={bookingDates.guests}
-                    onChange={(e) => setBookingDates({ ...bookingDates, guests: Number(e.target.value) })}
-                  >
-                    <option value={1}>1 người (Phòng đơn)</option>
-                    <option value={2}>2 người (Phòng đôi)</option>
-                    <option value={4}>3 - 4 người (Gia đình / Nhóm)</option>
-                    <option value={6}>5+ người (Villa nguyên căn)</option>
-                  </select>
-                </div>
-
-                <div className="booking-summary-box">
-                  <div className="row">
-                    <span>Thời gian lưu trú dự kiến:</span>
-                    <strong>3 đêm</strong>
-                  </div>
-                  <div className="row total">
-                    <span>Tổng tạm tính:</span>
-                    <strong className="text-primary">{(bookingHotel.pricePerNight * 3).toLocaleString('vi-VN')}đ</strong>
-                  </div>
-                </div>
-
-                <button type="submit" className="btn-primary-large">
-                  Xác nhận đặt giữ chỗ ngay 🚀
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+      {selectedHotel && <SaveToTripDialog item={{ hotel: selectedHotel }} onClose={() => setSelectedHotel(null)} />}
     </div>
   );
 }

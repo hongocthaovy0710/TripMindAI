@@ -20,16 +20,14 @@ export default function Footer() {
             <Link to="/transport">Di chuyển</Link>
           </div>
           <div className="footer-col">
-            <h4>TripMind AI</h4>
-            <Link to="/">Về chúng tôi</Link>
-            <Link to="/">Cách hoạt động</Link>
-            <Link to="/">FAQ</Link>
+            <h4>Chuyến đi</h4>
             <Link to="/create-trip">Tạo lịch trình</Link>
+            <Link to="/trips">Chuyến đi đã lưu</Link>
+            <Link to="/favorites">Địa điểm yêu thích</Link>
           </div>
           <div className="footer-col">
-            <h4>Hỗ trợ</h4>
-            <Link to="/">Liên hệ</Link>
-            <Link to="/">Điều khoản</Link>
+            <h4>TripMind AI</h4>
+            <Link to="/profile">Hồ sơ & sở thích</Link>
             <Link to="/photo-credits">Nguồn ảnh</Link>
           </div>
         </div>
@@ -37,11 +35,6 @@ export default function Footer() {
 
       <div className="footer-bottom">
         <span>© 2026 TripMind AI · Hồ Ngọc Thảo Vy · AI Product Development</span>
-        <div className="social-links">
-          <a href="#" aria-label="Facebook">📘</a>
-          <a href="#" aria-label="Instagram">📸</a>
-          <a href="#" aria-label="TikTok">🎵</a>
-        </div>
       </div>
     </footer>
   );

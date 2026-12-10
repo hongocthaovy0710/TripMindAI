@@ -4,8 +4,9 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { destinations } from '../data/destinations';
 import { places } from '../data/places';
-import { useAuth } from '../context/AuthContext';
+import { useApp } from '../context/AppContext';
 import { PlaceCard } from '../components/Cards';
+import type { TravelStyle } from '../types';
 
 const CATEGORIES = [
   { id: 'all', label: '🌟 Tất cả', tag: 'all' },
@@ -18,15 +19,22 @@ const CATEGORIES = [
   { id: 'checkin', label: '📸 Check-in', tag: 'check-in' },
 ];
 
+const QUICK_STYLES: { key: TravelStyle; label: string }[] = [
+  { key: 'nature', label: 'Thiên nhiên' }, { key: 'food', label: 'Ẩm thực' },
+  { key: 'culture', label: 'Văn hóa' }, { key: 'chill', label: 'Nghỉ dưỡng' },
+  { key: 'photography', label: 'Check-in' }, { key: 'adventure', label: 'Phiêu lưu' },
+];
+
 export default function HomePage() {
-  const { isLoggedIn } = useAuth();
+  const { savedTrips, travelStyles } = useApp();
   const navigate = useNavigate();
   const [selectedCat, setSelectedCat] = useState('all');
   const [searchQ, setSearchQ] = useState('');
   const [destination, setDestination] = useState('Đà Lạt');
   const [days, setDays] = useState(3);
   const [budget, setBudget] = useState('3m-5m');
-  const [style, setStyle] = useState<string[]>(['Thiên nhiên']);
+  const [style, setStyle] = useState<TravelStyle[]>(travelStyles);
+  const latestTrip = savedTrips[0];
 
   const filteredDests =
     selectedCat === 'all'
@@ -39,53 +47,55 @@ export default function HomePage() {
 
   function handleSearch(e: FormEvent) {
     e.preventDefault();
-    navigate(`/explore?q=${encodeURIComponent(searchQ)}`);
+    const query = searchQ.trim();
+    navigate(query ? `/explore?q=${encodeURIComponent(query)}` : '/explore');
   }
 
   function handleCreateTrip(e: FormEvent) {
     e.preventDefault();
-    if (!isLoggedIn) { navigate('/login'); return; }
-    navigate('/create-trip', { state: { destination, days, budget, style } });
+    if (!destination.trim()) return;
+    navigate('/create-trip', { state: { destination: destination.trim(), days, budget, style } });
   }
 
-  const toggleStyle = (s: string) =>
+  const toggleStyle = (s: TravelStyle) =>
     setStyle((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
 
   return (
     <div className="home-page">
       {/* ── HERO ── */}
-      <section className="hero">
-        <div className="hero-bg" />
+      <section className="hero home-hero">
+        <div className="hero-bg" aria-hidden="true" />
         <div className="hero-content">
-          <div className="hero-badge">✨ AI Travel Planning Copilot</div>
-          <h1 className="hero-title">
-            Du lịch thông minh hơn<br />với <span className="text-teal">TripMind AI</span>
-          </h1>
+          <h1 className="hero-title">Bạn muốn<br />đi đâu tiếp theo?</h1>
           <p className="hero-sub">
-            Lên kế hoạch chuyến đi theo sở thích, ngân sách và thời gian của bạn —<br />
-            chỉ trong vài phút với sức mạnh của AI.
+            Tìm điểm đến, lên lịch từng ngày và chuẩn bị cho chuyến đi cùng TripMind AI.
           </p>
           <form className="hero-search" onSubmit={handleSearch}>
             <input
-              type="text"
-              placeholder="Tìm điểm đến, khách sạn, nhà hàng..."
+              type="search"
+              aria-label="Tìm điểm đến hoặc địa danh"
+              maxLength={160}
+              placeholder="Thử Đà Lạt, Hội An hoặc Kyoto"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
             />
-            <button type="submit">🔍 Tìm kiếm</button>
+            <button type="submit">Tìm kiếm <span aria-hidden="true">↗</span></button>
           </form>
           <div className="hero-ctas">
-            <button className="cta-primary" onClick={() => isLoggedIn ? navigate('/create-trip') : navigate('/login')}>
-              ✨ Tạo chuyến đi với AI
-            </button>
-            <button className="cta-secondary" onClick={() => navigate('/explore')}>
-              🗺️ Khám phá điểm đến
-            </button>
+            <Link className="cta-primary" to="/create-trip">Lên lịch chuyến đi <span aria-hidden="true">→</span></Link>
+            {latestTrip && <Link className="cta-secondary" to={`/trips/${latestTrip.id}`}>Mở chuyến gần đây</Link>}
           </div>
         </div>
+        <Link to="/explore?destination=sapa" className="home-hero-location">⌖ Sa Pa, Lào Cai <span aria-hidden="true">↗</span></Link>
       </section>
 
-      <DiscoveredDestinations />
+      <nav className="home-shortcuts" aria-label="Lối tắt du lịch">
+        <Link to="/explore"><span aria-hidden="true">⌖</span>Điểm đến</Link>
+        <Link to="/hotels"><span aria-hidden="true">⌂</span>Lưu trú</Link>
+        <Link to="/restaurants"><span aria-hidden="true">♨</span>Ăn uống</Link>
+        <Link to="/transport"><span aria-hidden="true">↗</span>Di chuyển</Link>
+        <Link to="/favorites"><span aria-hidden="true">♡</span>Đã lưu</Link>
+      </nav>
       {/* ── FEATURED DESTINATIONS ── */}
       <section className="section">
         <div className="section-header">
@@ -99,6 +109,7 @@ export default function HomePage() {
             <button
               key={c.id}
               className={`chip ${selectedCat === c.id ? 'on' : ''}`}
+              aria-pressed={selectedCat === c.id}
               onClick={() => setSelectedCat(c.id)}
             >
               {c.label}
@@ -106,6 +117,7 @@ export default function HomePage() {
           ))}
         </div>
 
+        {filteredDests.length === 0 && <p className="home-filter-empty">Chưa có điểm đến nổi bật cho chủ đề này. <Link to="/explore">Xem toàn bộ địa điểm →</Link></p>}
         <div className="dest-grid">
           {filteredDests.slice(0, 6).map((dest) => (
             <Link
@@ -137,39 +149,35 @@ export default function HomePage() {
         </div>
       </section>
 
+      <DiscoveredDestinations />
+
       {/* ── AI PLANNER ── */}
       <section className="ai-planner-section">
         <div className="ai-planner-inner">
           <div className="ai-planner-text">
-            <div className="section-badge">🤖 AI Powered</div>
-            <h2>Để AI lên kế hoạch cho bạn</h2>
-            <p>
-              Chỉ cần nhập điểm đến, số ngày và ngân sách — TripMind AI sẽ tự động
-              tạo lịch trình chi tiết theo từng ngày, tối ưu chi phí và phù hợp sở thích.
-            </p>
-            <div className="ai-steps">
-              <div className="ai-step"><span>1</span> Nhập thông tin chuyến đi</div>
-              <div className="ai-step"><span>2</span> AI phân tích & tối ưu</div>
-              <div className="ai-step"><span>3</span> Nhận lịch trình hoàn chỉnh</div>
-            </div>
+            <h2>Lên lịch nhanh</h2>
+            <p>Chọn điểm đến, số ngày và sở thích. Bạn có thể điều chỉnh thêm ở bước tiếp theo.</p>
           </div>
           <form className="ai-planner-form" onSubmit={handleCreateTrip}>
             <div className="form-group">
-              <label>🗺️ Đi đâu?</label>
+              <label htmlFor="quick-destination">Điểm đến</label>
               <input
+                id="quick-destination"
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 placeholder="Đà Lạt, Hà Nội, Phú Quốc..."
+                maxLength={160}
+                required
               />
             </div>
             <div className="form-row-2">
               <div className="form-group">
-                <label>📅 Số ngày</label>
-                <input type="number" min={1} max={30} value={days} onChange={(e) => setDays(+e.target.value)} />
+                <label htmlFor="quick-days">Số ngày</label>
+                <input id="quick-days" type="number" min={1} max={30} value={days || ''} onChange={(e) => setDays(+e.target.value)} required />
               </div>
               <div className="form-group">
-                <label>💰 Ngân sách</label>
-                <select value={budget} onChange={(e) => setBudget(e.target.value)}>
+                <label htmlFor="quick-budget">Ngân sách</label>
+                <select id="quick-budget" value={budget} onChange={(e) => setBudget(e.target.value)}>
                   <option value="under1m">Dưới 1 triệu</option>
                   <option value="1m-3m">1 – 3 triệu</option>
                   <option value="3m-5m">3 – 5 triệu</option>
@@ -179,22 +187,23 @@ export default function HomePage() {
               </div>
             </div>
             <div className="form-group">
-              <label>🎯 Phong cách</label>
+              <span>Phong cách</span>
               <div className="style-chips">
-                {['Thiên nhiên', 'Ẩm thực', 'Văn hóa', 'Biển', 'Check-in', 'Cà phê'].map((s) => (
+                {QUICK_STYLES.map(({ key, label }) => (
                   <button
-                    key={s}
+                    key={key}
                     type="button"
-                    className={`chip ${style.includes(s) ? 'on' : ''}`}
-                    onClick={() => toggleStyle(s)}
+                    className={`chip ${style.includes(key) ? 'on' : ''}`}
+                    aria-pressed={style.includes(key)}
+                    onClick={() => toggleStyle(key)}
                   >
-                    {s}
+                    {label}
                   </button>
                 ))}
               </div>
             </div>
             <button type="submit" className="btn-generate">
-              ✨ Tạo lịch trình bằng AI
+              Tiếp tục lên lịch →
             </button>
           </form>
         </div>
@@ -203,7 +212,7 @@ export default function HomePage() {
       {/* ── POPULAR PLACES ── */}
       <section className="section">
         <div className="section-header">
-          <h2>Địa điểm được yêu thích</h2>
+          <h2>Gợi ý địa điểm</h2>
           <button className="see-all" onClick={() => navigate('/explore')}>Xem tất cả →</button>
         </div>
         <div className="cards-grid">
@@ -213,38 +222,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── HOW IT WORKS ── */}
-      <section className="how-section">
-        <h2>Cách TripMind AI hoạt động</h2>
-        <div className="how-steps">
-          {[
-            { icon: '🗺️', title: 'Chọn điểm đến', desc: 'Khám phá hàng trăm địa điểm trên cả nước.' },
-            { icon: '✨', title: 'AI lên kế hoạch', desc: 'AI tạo lịch trình chi tiết theo sở thích và ngân sách.' },
-            { icon: '✏️', title: 'Tùy chỉnh thoải mái', desc: 'Thêm, xóa, chỉnh sửa lịch trình theo ý muốn.' },
-            { icon: '🚀', title: 'Lên đường thôi!', desc: 'Lưu và chia sẻ lịch trình cho cả nhóm.' },
-          ].map((s, i) => (
-            <div key={i} className="how-step">
-              <div className="how-icon">{s.icon}</div>
-              <h3>{s.title}</h3>
-              <p>{s.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── CTA BANNER ── */}
-      <section className="cta-banner">
-        <div className="cta-banner-inner">
-          <h2>Sẵn sàng cho chuyến đi tiếp theo?</h2>
-          <p>Hàng nghìn người dùng đã lập kế hoạch du lịch thông minh hơn với TripMind AI.</p>
-          <button
-            className="cta-primary"
-            onClick={() => isLoggedIn ? navigate('/create-trip') : navigate('/login')}
-          >
-            ✨ {isLoggedIn ? 'Tạo chuyến đi mới' : 'Bắt đầu miễn phí'}
-          </button>
-        </div>
-      </section>
     </div>
   );
 }

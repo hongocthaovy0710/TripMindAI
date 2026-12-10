@@ -1,16 +1,22 @@
 import { useState, type FormEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { api } from '../api';
 import type { Activity, TripStatus } from '../types';
 import { createPackingChecklist } from '../utils/packingChecklist';
 import { budgetSummary } from '../utils/tripBudget';
-import { downloadTrip } from '../utils/tripExport';
+import { downloadTrip, downloadTripCalendar, serializeTripCalendar } from '../utils/tripExport';
 import { activityImage, addPlaceToDay, mapsUrl, resolveDestination } from '../utils/tripSuggestions';
+import { dateAfter, displayTripDate } from '../utils/tripDates';
+import { hotels } from '../data/hotels';
 import TravelImage from '../components/TravelImage';
 import TripSuggestions from '../components/TripSuggestions';
 import ActivityActions from '../components/ActivityActions';
 import PhotoCredit from '../components/PhotoCredit';
+import ActivityEditor from '../components/ActivityEditor';
+
+const statusLabels: Record<TripStatus, string> = {
+  planning: 'Đang lên kế hoạch', upcoming: 'Sắp diễn ra', completed: 'Đã hoàn thành',
+};
 
 export default function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -19,13 +25,8 @@ export default function TripDetailPage() {
 
   const trip = savedTrips.find((t) => t.id === id);
 
-  const [activeDay, setActiveDay] = useState<number>(1);
-  const [newActModal, setNewActModal] = useState<number | null>(null);
-  const [actName, setActName] = useState('');
-  const [actTime, setActTime] = useState('10:00');
-  const [actLocation, setActLocation] = useState('');
-  const [actCost, setActCost] = useState(100000);
-  const [actPriority, setActPriority] = useState<'high' | 'medium' | 'low'>('medium');
+  const [selectedDay, setSelectedDay] = useState<number>();
+  const [editor, setEditor] = useState<{ day: number; index?: number } | null>(null);
 
   const [packingText, setPackingText] = useState('');
   const [budgetInput, setBudgetInput] = useState('');
@@ -44,6 +45,12 @@ export default function TripDetailPage() {
   }
 
   const summary = budgetSummary(trip.budget, trip.estimated_cost);
+  const activeDay = trip.itinerary.some(day => day.day === selectedDay) ? selectedDay! : trip.itinerary[0]?.day ?? 1;
+  const activities = trip.itinerary.flatMap(day => day.activities);
+  const visitedCount = activities.filter(activity => activity.visited).length;
+  const startDate = displayTripDate(trip.startDate);
+  const endDate = displayTripDate(trip.endDate || dateAfter(trip.startDate, trip.days - 1));
+  const selectedHotel = hotels.find(hotel => hotel.id === trip.hotelId);
 
   function handleBudgetSave(e: FormEvent) {
     e.preventDefault();
@@ -59,31 +66,33 @@ export default function TripDetailPage() {
 
   function handleStatusChange(status: TripStatus) {
     updateTrip({ ...trip!, status });
-    addNotification(`Đã chuyển trạng thái sang "${status}"!`, 'info');
+    addNotification(`Đã cập nhật trạng thái: ${statusLabels[status]}.`, 'info');
   }
 
-  async function handlePriorityChange(dayIdx: number, actIdx: number, newPrio: 'high' | 'medium' | 'low') {
+  function handleDateSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!trip) return;
+    const startDate = String(new FormData(event.currentTarget).get('startDate') ?? '');
+    const endDate = dateAfter(startDate, trip.days - 1);
+    if (!endDate) return;
+    updateTrip({ ...trip, startDate, endDate, itinerary: trip.itinerary.map(day => ({
+      ...day, date: dateAfter(startDate, day.day - 1),
+    })) });
+    addNotification('Đã cập nhật ngày khởi hành.', 'success');
+  }
+
+  function handlePriorityChange(dayIdx: number, actIdx: number, newPrio: 'high' | 'medium' | 'low') {
     const updated = { ...trip! };
     const it = [...updated.itinerary];
     const dayObj = { ...it[dayIdx] };
     const acts = [...dayObj.activities];
-    const targetAct = acts[actIdx];
-
-    acts[actIdx] = { ...targetAct, priority: newPrio };
+    acts[actIdx] = { ...acts[actIdx], priority: newPrio };
     dayObj.activities = acts;
     it[dayIdx] = dayObj;
     updated.itinerary = it;
 
     updateTrip(updated);
 
-    // Call API if activity has an id
-    if (targetAct.id) {
-      try {
-        await api.updatePriority(targetAct.id, newPrio);
-      } catch {
-        // silent fallback
-      }
-    }
   }
 
   function handleDeleteActivity(dayIdx: number, actIdx: number) {
@@ -99,38 +108,22 @@ export default function TripDetailPage() {
     addNotification(`Đã xóa hoạt động "${act.name}"`, 'info');
   }
 
-  function handleAddActivity(e: FormEvent) {
-    e.preventDefault();
-    if (newActModal === null) return;
-
-    if (!actName.trim() || !Number.isFinite(actCost) || actCost < 0) {
-      addNotification('Nhập tên hoạt động và chi phí không âm.', 'warning');
-      return;
-    }
-    const dayIdx = trip!.itinerary.findIndex((day) => day.day === newActModal);
-    if (dayIdx < 0) return;
-    const newAct: Activity = {
-      id: crypto.randomUUID(),
-      name: actName.trim(),
-      time: actTime,
-      location: actLocation || trip!.destination,
-      cost: actCost,
-      priority: actPriority,
-    };
-
-    const updated = { ...trip! };
-    const it = [...updated.itinerary];
-    const dayObj = { ...it[dayIdx] };
-    dayObj.activities = [...dayObj.activities, newAct];
-    it[dayIdx] = dayObj;
-    updated.itinerary = it;
-
-    updateTrip(updated);
-    addNotification(`Đã thêm hoạt động vào Ngày ${newActModal}!`, 'success');
-
-    setActName('');
-    setActCost(100000);
-    setNewActModal(null);
+  function saveActivity(activity: Activity, targetDay: number) {
+    if (!trip || !editor) return;
+    updateTrip({ ...trip, itinerary: trip.itinerary.map(day => {
+      if (day.day !== editor.day && day.day !== targetDay) return day;
+      const updated = day.day === editor.day
+        ? day.activities.filter((_, index) => index !== editor.index)
+        : [...day.activities];
+      if (day.day === targetDay) {
+        updated.push(activity);
+        updated.sort((a, b) => (a.time || '\uffff').localeCompare(b.time || '\uffff'));
+      }
+      return { ...day, activities: updated };
+    }) });
+    setSelectedDay(targetDay);
+    setEditor(null);
+    addNotification(editor.index === undefined ? `Đã thêm hoạt động vào ngày ${targetDay}.` : 'Đã cập nhật hoạt động.', 'success');
   }
 
   function toggleCheckItem(id: string) {
@@ -167,6 +160,7 @@ export default function TripDetailPage() {
               <button className="btn-quiet" onClick={() => downloadTrip({ ...trip, packingChecklist: checklist })}>
                 📥 Xuất JSON
               </button>
+              {serializeTripCalendar(trip) && <button className="btn-quiet" onClick={() => downloadTripCalendar(trip)}>↓ Tải lịch (.ics)</button>}
               <button className="btn-quiet" onClick={() => window.print()}>
                 🖨️ In lịch trình
               </button>
@@ -188,6 +182,7 @@ export default function TripDetailPage() {
             <div className="hero-status-row">
               <select
                 className="status-dropdown"
+                aria-label="Trạng thái chuyến đi"
                 value={trip.status}
                 onChange={(e) => handleStatusChange(e.target.value as TripStatus)}
               >
@@ -195,12 +190,12 @@ export default function TripDetailPage() {
                 <option value="upcoming">🚀 Sắp diễn ra</option>
                 <option value="completed">✅ Đã hoàn thành</option>
               </select>
-              {trip.startDate && <span className="trip-dates">🗓 Khởi hành: {trip.startDate}</span>}
+              {startDate && <span className="trip-dates">🗓 {startDate}{endDate && startDate !== endDate ? ` – ${endDate}` : ''}</span>}
             </div>
 
             <h1>Khám phá {trip.destination}</h1>
             <PhotoCredit credit={trip.coverCredit} />
-            <p className="hero-sub">{trip.days} ngày · {trip.travelers || 2} thành viên · Tối ưu bởi TripMind AI</p>
+            <p className="hero-sub">{trip.days} ngày · {trip.travelers || 2} thành viên</p>
 
             {/* Quick stats in hero */}
             <div className="hero-stats-row">
@@ -233,7 +228,8 @@ export default function TripDetailPage() {
               <button
                 key={d.day}
                 className={`day-tab ${activeDay === d.day ? 'active' : ''}`}
-                onClick={() => setActiveDay(d.day)}
+                aria-pressed={activeDay === d.day}
+                onClick={() => setSelectedDay(d.day)}
               >
                 Ngày {d.day}
                 <span className="count-sub">({d.activities.length} điểm)</span>
@@ -242,24 +238,28 @@ export default function TripDetailPage() {
           </div>
 
           {/* Current day activities */}
-          {trip.itinerary.map((day) => {
-              const dayIdx = trip.itinerary.findIndex((d) => d.day === day.day);
+          {trip.itinerary.map((day, dayIdx) => {
+              const date = displayTripDate(day.date || dateAfter(trip.startDate, day.day - 1));
               return (
                 <div key={day.day} className={`day-timeline-card ${day.day !== activeDay ? 'inactive-day' : ''}`}>
                   <div className="day-header-row">
-                    <h2>📅 Lịch trình Ngày {day.day}</h2>
+                    <div>
+                      <h2>Lịch trình ngày {day.day}</h2>
+                      {date && <p>{date}</p>}
+                    </div>
                     <button
                       className="btn-primary-sm"
-                      onClick={() => setNewActModal(day.day)}
+                      onClick={() => setEditor({ day: day.day })}
                     >
                       ➕ Thêm hoạt động
                     </button>
                   </div>
 
                   <div className="activities-timeline">
+                    {day.activities.length === 0 && <p className="timeline-empty">Ngày này chưa có hoạt động. Bạn có thể tự thêm hoặc chọn một điểm đến từ phần gợi ý bên dưới.</p>}
                     {day.activities.map((act, actIdx) => (
                       <div key={act.id || actIdx} className={`timeline-item ${act.visited ? 'activity-visited' : ''}`}>
-                        <div className="timeline-time">{act.time || '09:00'}</div>
+                        <div className="timeline-time">{act.time || 'Linh hoạt'}</div>
                         <div className="timeline-marker" />
                         <div className="timeline-content">
                           <TravelImage className="saved-activity-image" src={activityImage(act, trip.destination)} alt={`Ảnh minh họa ${act.name}`} />
@@ -269,6 +269,7 @@ export default function TripDetailPage() {
                             <div className="priority-control">
                               <select
                                 className={`priority-badge prio-${act.priority}`}
+                                aria-label={`Ưu tiên của ${act.name}`}
                                 value={act.priority}
                                 onChange={(e) =>
                                   handlePriorityChange(
@@ -282,9 +283,11 @@ export default function TripDetailPage() {
                                 <option value="medium">■ Trung bình</option>
                                 <option value="low">▽ Linh hoạt</option>
                               </select>
+                              <button className="btn-text-sm" onClick={() => setEditor({ day: day.day, index: actIdx })}>Sửa</button>
                               <button
                                 className="btn-del"
                                 title="Xóa hoạt động này"
+                                aria-label={`Xóa ${act.name}`}
                                 onClick={() => handleDeleteActivity(dayIdx, actIdx)}
                               >
                                 ✕
@@ -293,8 +296,10 @@ export default function TripDetailPage() {
                           </div>
                           <div className="content-meta">
                             <span>📍 {act.location}</span>
+                            <span>{act.priceUnknown ? 'Chưa có giá' : `${act.cost.toLocaleString('vi-VN')} ₫`}</span>
                             <a className="activity-map-link" href={mapsUrl(`${act.name} ${act.location || trip.destination}`)} target="_blank" rel="noopener noreferrer">Xem bản đồ ↗</a>
                           </div>
+                          {act.notes && <p className="activity-note">{act.notes}</p>}
                           <ActivityActions activity={act} destination={trip.destination} onVisited={() => updateTrip({ ...trip,
                             itinerary: trip.itinerary.map((item, di) => di === dayIdx ? { ...item, activities: item.activities.map((activity, ai) => ai === actIdx ? { ...activity, visited: !activity.visited } : activity) } : item) })} />
                         </div>
@@ -308,6 +313,35 @@ export default function TripDetailPage() {
 
         {/* Right Sidebar */}
         <div className="trip-sidebar">
+          <div className="sidebar-card trip-progress-card">
+            <h3>Tiến độ chuyến đi</h3>
+            <p>{visitedCount}/{activities.length} điểm đã ghé thăm</p>
+            <progress aria-label="Số điểm đã ghé thăm" max={activities.length || 1} value={visitedCount} />
+            <form className="packing-add-form trip-date-form" key={trip.id} onSubmit={handleDateSave}>
+              <label htmlFor="trip-start-date">Ngày khởi hành</label>
+              <input id="trip-start-date" name="startDate" type="date" max="9999-12-01" defaultValue={trip.startDate} required />
+              <button type="submit" className="btn-secondary">Cập nhật ngày</button>
+            </form>
+          </div>
+          <div className="sidebar-card trip-notes-card">
+            <h3>Ghi chú chuyến đi</h3>
+            <form className="packing-add-form" key={trip.id} onSubmit={event => {
+              event.preventDefault();
+              const notes = String(new FormData(event.currentTarget).get('notes') ?? '').trim();
+              updateTrip({ ...trip, notes: notes || undefined });
+              addNotification('Đã lưu ghi chú chuyến đi.', 'success');
+            }}>
+              <textarea name="notes" aria-label="Ghi chú chuyến đi" rows={4} maxLength={4000} defaultValue={trip.notes} placeholder="Ví dụ: giờ nhận phòng, điểm hẹn của nhóm…" />
+              <button type="submit" className="btn-secondary">Lưu ghi chú</button>
+            </form>
+            {trip.notes && <p className="trip-notes-print">{trip.notes}</p>}
+          </div>
+          {selectedHotel && <div className="sidebar-card trip-stay-card">
+            <h3>Nơi lưu trú đã chọn</h3>
+            <Link to={`/hotels/${selectedHotel.id}`}>{selectedHotel.name} ↗</Link>
+            <p className="sub-text">{selectedHotel.location}</p>
+            <button type="button" className="btn-text-sm" onClick={() => updateTrip({ ...trip, hotelId: undefined })}>Bỏ chọn nơi lưu trú</button>
+          </div>}
           {/* Budget Breakdown */}
           <div className="sidebar-card">
             <h3>Phân bổ chi phí dự tính</h3>
@@ -391,81 +425,10 @@ export default function TripDetailPage() {
         onAddPlace={(place, day) => { updateTrip(addPlaceToDay(trip, place, day)); addNotification('Đã thêm điểm dừng.', 'success'); }}
         onSelectHotel={(hotelId) => { updateTrip({ ...trip, hotelId }); addNotification('Đã lưu lựa chọn lưu trú.', 'success'); }} /></div>
 
-      {/* Add Activity Modal */}
-      {newActModal !== null && (
-        <div className="modal-overlay" onClick={() => setNewActModal(null)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Thêm hoạt động vào Ngày {newActModal}</h3>
-              <button className="close-btn" onClick={() => setNewActModal(null)}>✕</button>
-            </div>
-            <form className="modal-form" onSubmit={handleAddActivity}>
-              <div className="form-group">
-                <label>Tên hoạt động / Địa điểm</label>
-                <input
-                  type="text"
-                  placeholder="Ví dụ: Ăn trưa tại Quán Gốc Bàng, Đi cáp treo Bà Nà..."
-                  value={actName}
-                  onChange={(e) => setActName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-row">
-                <div className="form-col">
-                  <label>Khung giờ</label>
-                  <input
-                    type="time"
-                    value={actTime}
-                    onChange={(e) => setActTime(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="form-col">
-                  <label>Chi phí dự kiến (VNĐ)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="10000"
-                    value={actCost}
-                    onChange={(e) => setActCost(Number(e.target.value))}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="form-col">
-                  <label>Vị trí / Địa chỉ</label>
-                  <input
-                    type="text"
-                    placeholder="Địa chỉ cụ thể"
-                    value={actLocation}
-                    onChange={(e) => setActLocation(e.target.value)}
-                  />
-                </div>
-                <div className="form-col">
-                  <label>Mức độ ưu tiên</label>
-                  <select
-                    value={actPriority}
-                    onChange={(e) =>
-                      setActPriority(e.target.value as 'high' | 'medium' | 'low')
-                    }
-                  >
-                    <option value="high">Cao ▲</option>
-                    <option value="medium">Vừa ■</option>
-                    <option value="low">Thấp ▽</option>
-                  </select>
-                </div>
-              </div>
-
-              <button type="submit" className="btn-primary-large">
-                ➕ Thêm vào lịch trình
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+      {editor && <ActivityEditor
+        activity={editor.index === undefined ? undefined : trip.itinerary.find(day => day.day === editor.day)?.activities[editor.index]}
+        day={editor.day} itinerary={trip.itinerary} destination={trip.destination}
+        onClose={() => setEditor(null)} onSave={saveActivity} />}
     </div>
   );
 }

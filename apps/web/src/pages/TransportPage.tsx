@@ -1,6 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { transportOptions } from '../data/transport';
-import { useApp } from '../context/AppContext';
 
 interface RouteEstimate {
   from: string;
@@ -58,17 +57,9 @@ const POPULAR_ROUTES: RouteEstimate[] = [
 
 export default function TransportPage() {
   const [selectedRoute, setSelectedRoute] = useState<RouteEstimate>(POPULAR_ROUTES[0]);
-  const [ticketModal, setTicketModal] = useState<string | null>(null);
-  const { addNotification } = useApp();
-
-  function handleBookTicket(type: string) {
-    setTicketModal(type);
-  }
-
-  function confirmBooking(e: FormEvent) {
-    e.preventDefault();
-    addNotification(`Đặt vé ${ticketModal} thành công tuyến ${selectedRoute.from} → ${selectedRoute.to}!`, 'success');
-    setTicketModal(null);
+  function searchTickets(type: string) {
+    const query = encodeURIComponent(`vé ${type} ${selectedRoute.from} đi ${selectedRoute.to}`);
+    return `https://www.google.com/search?q=${query}`;
   }
 
   return (
@@ -76,15 +67,16 @@ export default function TransportPage() {
       <section className="page-header-banner transport-header">
         <div className="banner-content">
           <span className="badge-pill">Di chuyển thông minh 🚗✈️</span>
-          <h1>Phương tiện di chuyển & Đặt vé</h1>
-          <p>So sánh giá vé máy bay, tàu hỏa, xe khách giường nằm và thuê xe tự lái trên khắp Việt Nam</p>
+          <h1>So sánh phương tiện di chuyển</h1>
+          <p>Tham khảo chi phí và thời gian trên các tuyến phổ biến, rồi tìm vé từ nhà cung cấp.</p>
         </div>
       </section>
 
       <div className="page-container transport-content">
         {/* Route selector & comparison */}
         <div className="route-comparison-card">
-          <h2>So sánh tuyến đường phổ biến</h2>
+          <h2>Tuyến đường phổ biến</h2>
+          <p className="sub-text">Giá và thời gian ở đây là ước tính. Kiểm tra thông tin theo ngày khởi hành với nhà cung cấp.</p>
           <div className="route-tabs">
             {POPULAR_ROUTES.map((r, idx) => (
               <button
@@ -103,13 +95,8 @@ export default function TransportPage() {
               <div className="comp-time">Thời gian: <strong>{selectedRoute.flightTime}</strong></div>
               <div className="comp-price">{selectedRoute.flightPrice}</div>
               <p>Nhanh chóng, tiết kiệm thời gian, nhiều hãng bay</p>
-              <button
-                className="btn-primary-sm"
-                onClick={() => handleBookTicket('Vé Máy Bay')}
-                disabled={selectedRoute.flightPrice === 'N/A'}
-              >
-                {selectedRoute.flightPrice === 'N/A' ? 'Không có chuyến' : 'Tìm vé máy bay'}
-              </button>
+              {selectedRoute.flightPrice === 'N/A' ? <span className="sub-text">Chưa có ước tính</span>
+                : <a className="btn-primary-sm" href={searchTickets('máy bay')} target="_blank" rel="noopener noreferrer">Tìm vé máy bay ↗</a>}
             </div>
 
             <div className="comp-card">
@@ -117,13 +104,8 @@ export default function TransportPage() {
               <div className="comp-time">Thời gian: <strong>{selectedRoute.trainTime}</strong></div>
               <div className="comp-price">{selectedRoute.trainPrice}</div>
               <p>Ngắm phong cảnh, an toàn, có toa giường nằm tiện nghi</p>
-              <button
-                className="btn-primary-sm"
-                onClick={() => handleBookTicket('Vé Tàu Hỏa')}
-                disabled={selectedRoute.trainPrice === 'N/A'}
-              >
-                {selectedRoute.trainPrice === 'N/A' ? 'Không có tuyến' : 'Đặt vé tàu hỏa'}
-              </button>
+              {selectedRoute.trainPrice === 'N/A' ? <span className="sub-text">Chưa có ước tính</span>
+                : <a className="btn-primary-sm" href={searchTickets('tàu hỏa')} target="_blank" rel="noopener noreferrer">Tìm vé tàu hỏa ↗</a>}
             </div>
 
             <div className="comp-card">
@@ -131,12 +113,7 @@ export default function TransportPage() {
               <div className="comp-time">Thời gian: <strong>{selectedRoute.busTime}</strong></div>
               <div className="comp-price">{selectedRoute.busPrice}</div>
               <p>Tiết kiệm nhất, đón trả tận nơi, nhiều khung giờ khởi hành</p>
-              <button
-                className="btn-primary-sm"
-                onClick={() => handleBookTicket('Vé Xe Limousine')}
-              >
-                Đặt xe khách
-              </button>
+              <a className="btn-primary-sm" href={searchTickets('xe khách')} target="_blank" rel="noopener noreferrer">Tìm vé xe khách ↗</a>
             </div>
           </div>
         </div>
@@ -156,7 +133,7 @@ export default function TransportPage() {
                 </div>
                 {opt.providers && (
                   <div className="providers-list">
-                    <span className="lbl">Đối tác:</span>
+                    <span className="lbl">Nhà cung cấp tham khảo</span>
                     {opt.providers.map((p) => (
                       <span key={p} className="p-tag">{p}</span>
                     ))}
@@ -168,49 +145,6 @@ export default function TransportPage() {
         </div>
       </div>
 
-      {/* Ticket Modal */}
-      {ticketModal && (
-        <div className="modal-overlay" onClick={() => setTicketModal(null)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Đặt {ticketModal}</h3>
-              <button className="close-btn" onClick={() => setTicketModal(null)}>✕</button>
-            </div>
-            <form className="modal-form" onSubmit={confirmBooking}>
-              <div className="form-group">
-                <label>Hành trình</label>
-                <input
-                  type="text"
-                  value={`${selectedRoute.from} ➔ ${selectedRoute.to}`}
-                  readOnly
-                  className="input-readonly"
-                />
-              </div>
-              <div className="form-row">
-                <div className="form-col">
-                  <label>Ngày đi</label>
-                  <input type="date" defaultValue="2026-10-20" required />
-                </div>
-                <div className="form-col">
-                  <label>Số hành khách</label>
-                  <select defaultValue="1">
-                    <option value="1">1 người</option>
-                    <option value="2">2 người</option>
-                    <option value="4">4 người</option>
-                  </select>
-                </div>
-              </div>
-              <div className="form-group">
-                <label>Số điện thoại nhận vé</label>
-                <input type="tel" placeholder="0912 345 678" required />
-              </div>
-              <button type="submit" className="btn-primary-large">
-                Xác nhận đặt vé 🎟️
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

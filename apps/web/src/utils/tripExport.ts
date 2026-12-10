@@ -1,4 +1,5 @@
 import type { Trip } from '../types/index.ts';
+import { dateAfter } from './tripDates.ts';
 
 export function serializeTrip(trip: Trip, exportedAt = new Date().toISOString()): string {
   // Only travel information is exported; never include account or session data.
@@ -25,6 +26,8 @@ export function serializeTrip(trip: Trip, exportedAt = new Date().toISOString())
           cost: activity.cost,
           priority: activity.priority,
           notes: activity.notes,
+          visited: activity.visited,
+          priceUnknown: activity.priceUnknown,
         })),
       })),
       packingChecklist: trip.packingChecklist?.map(({ text, done }) => ({ text, done })),
@@ -40,10 +43,53 @@ export function tripExportFilename(destination: string): string {
 }
 
 export function downloadTrip(trip: Trip): void {
-  const url = URL.createObjectURL(new Blob([serializeTrip(trip)], { type: 'application/json;charset=utf-8' }));
+  downloadFile(serializeTrip(trip), tripExportFilename(trip.destination), 'application/json;charset=utf-8');
+}
+
+export function serializeTripCalendar(trip: Trip, exportedAt = new Date()): string | undefined {
+  const start = dateAfter(trip.startDate, 0);
+  const end = dateAfter(trip.endDate || trip.startDate, trip.endDate ? 1 : trip.days);
+  if (!start || !end || end <= start) return;
+
+  const escapeText = (value: string) => value.replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n').replace(/[,;]/g, '\\$&');
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TripMind AI//Lich khoi hanh//VI',
+    'BEGIN:VEVENT', `UID:${escapeText(trip.id)}@tripmind.local`,
+    `DTSTAMP:${exportedAt.toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
+    `DTSTART;VALUE=DATE:${start.replace(/-/g, '')}`,
+    `DTEND;VALUE=DATE:${end.replace(/-/g, '')}`,
+    `SUMMARY:${escapeText(`Chuyến đi ${trip.destination}`)}`,
+    `LOCATION:${escapeText(trip.destination)}`,
+    'END:VEVENT', 'END:VCALENDAR',
+  ];
+  const encoder = new TextEncoder();
+  return lines.map(line => {
+    let folded = '';
+    let length = 0;
+    for (const character of line) {
+      const bytes = encoder.encode(character).length;
+      if (length + bytes > 75) {
+        folded += '\r\n ';
+        length = 1;
+      }
+      folded += character;
+      length += bytes;
+    }
+    return folded;
+  }).join('\r\n') + '\r\n';
+}
+
+export function downloadTripCalendar(trip: Trip): void {
+  const calendar = serializeTripCalendar(trip);
+  if (calendar) downloadFile(calendar, tripExportFilename(trip.destination).replace(/\.json$/, '.ics'), 'text/calendar;charset=utf-8');
+}
+
+function downloadFile(content: string, filename: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = tripExportFilename(trip.destination);
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();

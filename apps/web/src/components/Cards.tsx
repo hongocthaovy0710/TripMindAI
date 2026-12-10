@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { Place } from '../types';
 import { useApp } from '../context/AppContext';
 import { budgetSummary } from '../utils/tripBudget';
+import { displayTripDate } from '../utils/tripDates';
 import { resolveDestination } from '../utils/tripSuggestions';
 
 interface Props {
@@ -38,7 +39,8 @@ export function PlaceCard({ place, onAddToTrip }: Props) {
         <button
           className={`fav-btn ${fav ? 'active' : ''}`}
           onClick={(e) => { e.stopPropagation(); rememberPlaces([place]); toggleFavorite(place.id); }}
-          aria-label="Yêu thích"
+          aria-label={fav ? `Bỏ yêu thích ${place.name}` : `Yêu thích ${place.name}`}
+          aria-pressed={fav}
         >
           {fav ? '❤️' : '🤍'}
         </button>
@@ -90,7 +92,8 @@ export function HotelCard({ hotel, onAddToTrip }: HotelProps) {
         <button
           className={`fav-btn ${fav ? 'active' : ''}`}
           onClick={(e) => { e.stopPropagation(); toggleFavorite(hotel.id); }}
-          aria-label="Yêu thích"
+          aria-label={fav ? `Bỏ yêu thích ${hotel.name}` : `Yêu thích ${hotel.name}`}
+          aria-pressed={fav}
         >
           {fav ? '❤️' : '🤍'}
         </button>
@@ -152,7 +155,7 @@ export function TripCard({ trip, onDelete, onView }: TripCardProps) {
         <h3>{trip.destination}</h3>
         <div className="trip-meta">
           <span>📅 {trip.days} ngày</span>
-          {trip.startDate && <span>🗓 {trip.startDate}</span>}
+          {displayTripDate(trip.startDate) && <span>🗓 {displayTripDate(trip.startDate)}</span>}
           <span>💰 {trip.budget.toLocaleString('vi-VN')}đ</span>
         </div>
         <div className="budget-bar-wrap">

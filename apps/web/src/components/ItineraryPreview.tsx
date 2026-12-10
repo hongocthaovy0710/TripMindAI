@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Place, Priority, Trip } from '../types';
 import { activityImage, mapsUrl, resolveDestination } from '../utils/tripSuggestions';
+import { displayTripDate } from '../utils/tripDates';
 import TravelImage from './TravelImage';
 import TripSuggestions from './TripSuggestions';
 import ActivityActions from './ActivityActions';
@@ -21,31 +22,31 @@ export default function ItineraryPreview({ trip, onSave, onPriorityChange, onAdd
   const dayIndex = trip.itinerary.findIndex(day => day.day === activeDay);
   const day = trip.itinerary[dayIndex];
   const activityCount = trip.itinerary.reduce((count, day) => count + day.activities.length, 0);
-  const startDate = trip.startDate ? new Date(`${trip.startDate}T12:00:00`).toLocaleDateString('vi-VN') : 'Linh hoạt';
+  const startDate = displayTripDate(trip.startDate) || 'Linh hoạt';
 
   return <section className="itinerary-result" id="itinerary-result" aria-label="Lịch trình được tạo">
     <div className="itinerary-cover">
       <TravelImage src={trip.coverCredit ? trip.coverImage : resolveDestination(trip.destination, trip.destinationId)?.image || trip.coverImage} alt={`Khám phá ${trip.destination}`} loading="eager" />
       <div className="itinerary-cover-shade" />
-      <div className="itinerary-cover-content"><span className="cover-kicker">YOUR NEXT LITTLE ADVENTURE</span><h2>Hẹn bạn ở<br />{trip.destination}.</h2>
+      <div className="itinerary-cover-content"><h2>Lịch trình<br />{trip.destination}</h2>
         <div className="cover-pills"><span>◷ {trip.days} ngày khám phá</span><span>♧ {trip.travelers || 1} người đồng hành</span><span>↗ {startDate}</span></div>
       </div><span className="cover-signature">TripMind <b>AI</b></span>
     </div>
     <PhotoCredit credit={trip.coverCredit} />
     <div className="result-planning-grid">
       <div className="result-day-panel">
-        <div className="result-section-heading"><div><span className="eyebrow">ĐI CHẬM LẠI, TRẢI NGHIỆM NHIỀU HƠN</span><h2>Lịch trình từng ngày</h2></div><span className="outline-chip">{trip.days} ngày · {activityCount} điểm dừng</span></div>
+        <div className="result-section-heading"><h2>Lịch trình từng ngày</h2><span className="outline-chip">{trip.days} ngày · {activityCount} điểm dừng</span></div>
         <div className="result-day-tabs" aria-label="Chọn ngày xem lịch trình">
           {trip.itinerary.map(item => <button key={item.day} aria-pressed={activeDay === item.day} className={activeDay === item.day ? 'active' : ''} onClick={() => setActiveDay(item.day)}>
             <span>NGÀY {String(item.day).padStart(2, '0')}</span><small>{item.activities.length} trải nghiệm</small>
           </button>)}
         </div>
         {day && <div className="visual-timeline">
-          <div className="day-cost-caption"><span>Một ngày đáng nhớ tại {trip.destination}</span><strong>{day.activities.length} điểm dừng</strong></div>
+          <div className="day-cost-caption"><span>{displayTripDate(day.date) || `Ngày ${day.day}`}</span><strong>{day.activities.length} điểm dừng</strong></div>
           {day.activities.map((activity, index) => <article className={`visual-activity ${activity.visited ? 'activity-visited' : ''}`} key={activity.id || index}>
             <div className="visual-time"><strong>{activity.time || 'Linh hoạt'}</strong><span /></div>
             <div className="visual-activity-card"><TravelImage src={activityImage(activity, trip.destination)} alt={`Ảnh minh họa ${activity.name}`} className="visual-activity-photo" />
-              <div className="visual-activity-info"><div className="activity-title-row"><span className="activity-order">ĐIỂM DỪNG {String(index + 1).padStart(2, '0')}</span></div>
+              <div className="visual-activity-info">
                 <h3>{activity.name}</h3><p>⌖ {activity.location || trip.destination}</p>
                 <PhotoCredit credit={activity.imageCredit} />
                 {activity.sourceUrl && <a className="place-source-link" href={activity.sourceUrl} target="_blank" rel="noopener noreferrer">Tìm hiểu địa điểm ↗</a>}
@@ -68,6 +69,6 @@ export default function ItineraryPreview({ trip, onSave, onPriorityChange, onAdd
       </aside>
     </div>
     <TripSuggestions trip={trip} dayNumber={activeDay} onAddPlace={onAddPlace} onSelectHotel={onSelectHotel} />
-    <div className="result-save-bar"><div><strong>Chuyến đi theo cách của bạn.</strong><p>Lưu lại và biến những dự định thành kỷ niệm.</p></div><button className="btn-primary-large" onClick={onSave}>Lưu lịch trình này ↗</button></div>
+    <div className="result-save-bar"><button className="btn-primary-large" onClick={onSave}>Lưu lịch trình này ↗</button></div>
   </section>;
 }

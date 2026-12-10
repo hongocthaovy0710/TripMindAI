@@ -5,6 +5,7 @@ import { normalizeDestination } from '../utils/tripSuggestions';
 import { places } from '../data/places';
 import { destinations } from '../data/destinations';
 import { PlaceCard } from '../components/Cards';
+import SaveToTripDialog from '../components/SaveToTripDialog';
 import type { PlaceCategory, Place } from '../types';
 import { useApp } from '../context/AppContext';
 
@@ -30,7 +31,7 @@ export default function ExplorePage() {
   const [minRating, setMinRating] = useState<number>(0);
   const [selectedPlaceModal, setSelectedPlaceModal] = useState<Place | null>(null);
 
-  const { savedTrips, updateTrip, addNotification, rememberPlaces } = useApp();
+  const { rememberPlaces } = useApp();
   const [remotePlaces, setRemotePlaces] = useState<Place[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
@@ -86,69 +87,23 @@ export default function ExplorePage() {
 
   const filteredPlaces = useMemo(() => {
     const remoteIds = new Set(remotePlaces.map(place => place.id));
+    const destinationName = selectedDestination && normalizeDestination(selectedDestination.name);
+    const query = normalizeDestination(searchQuery);
     return [...new Map([...places, ...catalogPlaces, ...remotePlaces].map(place => [place.id, place])).values()].filter((p) => {
-      if (selectedDest !== 'all' && p.destinationId !== selectedDest && !remoteIds.has(p.id)) return false;
+      if (destinationName && p.destinationId !== selectedDest && !normalizeDestination(p.location).includes(destinationName)) return false;
       if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
       if (p.rating < minRating) return false;
       if (priceFilter < 1000000 && (p.price > priceFilter || p.priceLabel === 'Chưa có giá')) return false;
-      if (searchQuery.trim() && !remoteIds.has(p.id)) {
-        const q = normalizeDestination(searchQuery);
-        const matchName = normalizeDestination(p.name).includes(q);
-        const matchLoc = normalizeDestination(p.location).includes(q);
-        const matchTag = p.tags.some((t) => normalizeDestination(t).includes(q));
+      if (query && !remoteIds.has(p.id)) {
+        const matchName = normalizeDestination(p.name).includes(query);
+        const matchLoc = normalizeDestination(p.location).includes(query);
+        const matchTag = p.tags.some((t) => normalizeDestination(t).includes(query));
         if (!matchName && !matchLoc && !matchTag) return false;
       }
       return true;
     });
-  }, [selectedDest, selectedCategory, searchQuery, priceFilter, minRating, remotePlaces, catalogPlaces]);
+  }, [selectedDest, selectedDestination, selectedCategory, searchQuery, priceFilter, minRating, remotePlaces, catalogPlaces]);
 
-  function handleAddToTrip(place: Place) {
-    if (savedTrips.length === 0) {
-      addNotification('Bạn chưa có chuyến đi nào. Hãy tạo chuyến đi mới trước nhé!', 'warning');
-      return;
-    }
-    setSelectedPlaceModal(place);
-  }
-
-  function confirmAddToTrip(tripId: string) {
-    if (!selectedPlaceModal) return;
-    const target = savedTrips.find((t) => t.id === tripId);
-    if (!target) return;
-
-    const newActivity = {
-      id: crypto.randomUUID(),
-      name: selectedPlaceModal.name,
-      location: selectedPlaceModal.location,
-      cost: selectedPlaceModal.price,
-      priority: 'medium' as const,
-      category: selectedPlaceModal.category,
-      image: selectedPlaceModal.image,
-      imageCredit: selectedPlaceModal.imageCredit,
-      sourceUrl: selectedPlaceModal.sourceUrl,
-      priceUnknown: selectedPlaceModal.priceLabel === 'Chưa có giá',
-      placeId: selectedPlaceModal.id,
-      time: '09:00',
-    };
-
-    const updatedItinerary = [...target.itinerary];
-    if (updatedItinerary.length === 0) {
-      updatedItinerary.push({ day: 1, activities: [newActivity] });
-    } else {
-      updatedItinerary[0] = {
-        ...updatedItinerary[0],
-        activities: [...updatedItinerary[0].activities, newActivity],
-      };
-    }
-
-    updateTrip({
-      ...target,
-      itinerary: updatedItinerary,
-      estimated_cost: target.estimated_cost + selectedPlaceModal.price,
-    });
-
-    addNotification(`Đã thêm "${selectedPlaceModal.name}" vào chuyến đi ${target.destination}!`, 'success');
-    setSelectedPlaceModal(null);
-  }
 
   return (
     <div className="explore-page">
@@ -249,7 +204,7 @@ export default function ExplorePage() {
         </aside>
 
         {/* Main Content */}
-        <main className="explore-main">
+        <div className="explore-main">
           {searchQuery.trim().length >= 2 && <div className="discovery-notice" role="status" aria-live="polite">
             <strong>{searching ? 'Đang tìm địa điểm trên bản đồ thế giới…' : `Khám phá “${searchQuery.trim()}”`}</strong>
             <p>{searchError || `${sourceLabel || 'Đang truy vấn các nguồn dữ liệu…'}. Giá và đánh giá chưa xác minh; nguồn ảnh được ghi dưới từng địa điểm.`}</p>
@@ -292,7 +247,7 @@ export default function ExplorePage() {
                 <PlaceCard
                   key={place.id}
                   place={place}
-                  onAddToTrip={handleAddToTrip}
+                  onAddToTrip={setSelectedPlaceModal}
                 />
               ))}
             </div>
@@ -310,38 +265,10 @@ export default function ExplorePage() {
             </div>
           )}
           {filteredPlaces.length > visibleCount && <button className="btn-secondary" onClick={() => setVisibleCount(count => count + 24)}>Xem thêm địa điểm ({filteredPlaces.length - visibleCount}) ↓</button>}
-        </main>
+        </div>
       </div>
 
-      {/* Add To Trip Modal */}
-      {selectedPlaceModal && (
-        <div className="modal-overlay" onClick={() => setSelectedPlaceModal(null)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Thêm vào chuyến đi của bạn</h3>
-              <button className="close-btn" onClick={() => setSelectedPlaceModal(null)}>✕</button>
-            </div>
-            <div className="modal-body">
-              <p>Chọn chuyến đi bạn muốn thêm <strong>{selectedPlaceModal.name}</strong>:</p>
-              <div className="trip-select-list">
-                {savedTrips.map((trip) => (
-                  <button
-                    key={trip.id}
-                    className="trip-select-item"
-                    onClick={() => confirmAddToTrip(trip.id)}
-                  >
-                    <div>
-                      <strong>{trip.destination}</strong>
-                      <span className="sub-text">({trip.days} ngày · {trip.status})</span>
-                    </div>
-                    <span className="arrow">➕</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {selectedPlaceModal && <SaveToTripDialog item={{ place: selectedPlaceModal }} onClose={() => setSelectedPlaceModal(null)} />}
     </div>
   );
 }

@@ -11,6 +11,8 @@ export default function FavoritesPage() {
 
   const favPlaces = [...new Map([...discoveredPlaces, ...places].map(place => [place.id, place])).values()].filter((p) => favorites.includes(p.id));
   const favHotels = hotels.filter((h) => favorites.includes(h.id));
+  const visiblePlaces = activeTab === 'hotels' ? [] : favPlaces;
+  const visibleHotels = activeTab === 'places' ? [] : favHotels;
 
   return (
     <div className="favorites-page">
@@ -32,6 +34,7 @@ export default function FavoritesPage() {
             <button
               key={tab.key}
               className={`fav-tab ${activeTab === tab.key ? 'active' : ''}`}
+              aria-pressed={activeTab === tab.key}
               onClick={() => setActiveTab(tab.key as 'all' | 'places' | 'hotels')}
             >
               {tab.label}
@@ -39,10 +42,10 @@ export default function FavoritesPage() {
           ))}
         </div>
 
-        {favPlaces.length === 0 && favHotels.length === 0 ? (
+        {visiblePlaces.length === 0 && visibleHotels.length === 0 ? (
           <div className="empty-fav-card">
             <div className="empty-icon">🤍</div>
-            <h3>Bạn chưa lưu địa điểm nào</h3>
+            <h3>{activeTab === 'hotels' ? 'Bạn chưa lưu khách sạn nào' : 'Bạn chưa lưu địa điểm nào'}</h3>
             <p>Nhấn vào biểu tượng trái tim ở bất kỳ địa điểm hoặc khách sạn nào để lưu lại tại đây.</p>
             <div className="empty-actions">
               <Link to="/explore" className="btn-primary">
@@ -55,10 +58,8 @@ export default function FavoritesPage() {
           </div>
         ) : (
           <div className="favorites-grid">
-            {(activeTab === 'all' || activeTab === 'places') &&
-              favPlaces.map((place) => <PlaceCard key={place.id} place={place} />)}
-            {(activeTab === 'all' || activeTab === 'hotels') &&
-              favHotels.map((hotel) => <HotelCard key={hotel.id} hotel={hotel} />)}
+            {visiblePlaces.map((place) => <PlaceCard key={place.id} place={place} />)}
+            {visibleHotels.map((hotel) => <HotelCard key={hotel.id} hotel={hotel} />)}
           </div>
         )}
       </div>

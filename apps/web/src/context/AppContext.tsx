@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
-import type { Trip, Notification, Place } from '../types';
+import type { Trip, Notification, Place, TravelStyle } from '../types';
 import { withTripCosts } from '../utils/tripBudget';
 
 interface AppContextType {
@@ -12,6 +12,8 @@ interface AppContextType {
   addTrip: (trip: Trip) => void;
   deleteTrip: (id: string) => void;
   updateTrip: (trip: Trip) => void;
+  travelStyles: TravelStyle[];
+  toggleTravelStyle: (style: TravelStyle) => void;
   notifications: Notification[];
   addNotification: (msg: string, type?: Notification['type']) => void;
   markAllRead: () => void;
@@ -22,6 +24,7 @@ const AppContext = createContext<AppContextType | null>(null);
 
 const FAV_KEY = 'tripmind_favorites';
 const TRIPS_KEY = 'tripmind_trips';
+const STYLES_KEY = 'tripmind_travel_styles';
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -47,7 +50,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   const [savedTrips, setSavedTrips] = useState<Trip[]>(() => load(TRIPS_KEY, []));
+  const [travelStyles, setTravelStyles] = useState<TravelStyle[]>(() => load(STYLES_KEY, ['chill', 'food']));
   const [notifications, setNotifications] = useState<Notification[]>([]);
+
+  const toggleTravelStyle = useCallback((style: TravelStyle) => {
+    setTravelStyles(previous => {
+      const next = previous.includes(style) ? previous.filter(item => item !== style) : [...previous, style];
+      save(STYLES_KEY, next);
+      return next;
+    });
+  }, []);
 
   const toggleFavorite = useCallback((id: string) => {
     setFavorites((prev) => {
@@ -117,6 +129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         favorites, toggleFavorite, isFavorite, discoveredPlaces, rememberPlaces,
         savedTrips, addTrip, deleteTrip, updateTrip,
+        travelStyles, toggleTravelStyle,
         notifications, addNotification, markAllRead, unreadCount,
       }}
     >

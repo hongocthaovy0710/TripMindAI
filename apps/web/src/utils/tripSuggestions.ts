@@ -57,6 +57,9 @@ export function placeToActivity(place: Place, time = '15:00'): Activity {
 }
 
 export function addPlaceToDay(trip: Trip, place: Place, dayNumber: number): Trip {
-  return { ...trip, itinerary: trip.itinerary.map(day => day.day === dayNumber && !day.activities.some(activity => activity.placeId === place.id || activity.name === place.name)
-    ? { ...day, activities: [...day.activities, placeToActivity(place)] } : day) };
+  const day = trip.itinerary.find(item => item.day === dayNumber);
+  if (!day || day.activities.some(activity => activity.placeId === place.id || normalizeDestination(activity.name) === normalizeDestination(place.name))) return trip;
+  const activities = [...day.activities, placeToActivity(place)];
+  activities.sort((a, b) => (a.time || '\uffff').localeCompare(b.time || '\uffff'));
+  return { ...trip, itinerary: trip.itinerary.map(item => item === day ? { ...day, activities } : item) };
 }

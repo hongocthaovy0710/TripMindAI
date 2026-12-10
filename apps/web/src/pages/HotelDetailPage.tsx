@@ -1,8 +1,10 @@
 import TravelImage from '../components/TravelImage';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { hotels } from '../data/hotels';
 import { useApp } from '../context/AppContext';
+import SaveToTripDialog from '../components/SaveToTripDialog';
+import { mapsUrl } from '../utils/tripSuggestions';
 
 export default function HotelDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -11,8 +13,7 @@ export default function HotelDetailPage() {
 
   const hotel = hotels.find((h) => h.id === id);
   const [nights, setNights] = useState(2);
-  const [guests, setGuests] = useState(2);
-  const [isBooked, setIsBooked] = useState(false);
+  const [showStayDialog, setShowStayDialog] = useState(false);
   const [copied, setCopied] = useState(false);
 
   if (!hotel) {
@@ -30,17 +31,14 @@ export default function HotelDetailPage() {
   const fav = isFavorite(hotel.id);
   const totalCost = hotel.pricePerNight * nights;
 
-  function handleShare() {
-    navigator.clipboard?.writeText(window.location.href);
-    setCopied(true);
-    addNotification('Đã sao chép liên kết khách sạn!', 'info');
-    setTimeout(() => setCopied(false), 2000);
-  }
-
-  function handleBook(e: FormEvent) {
-    e.preventDefault();
-    setIsBooked(true);
-    addNotification(`Đặt phòng thành công tại ${hotel?.name}!`, 'success');
+  async function handleShare() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      addNotification('Chưa sao chép được. Bạn có thể sao chép từ thanh địa chỉ.', 'warning');
+    }
   }
 
   return (
@@ -125,72 +123,26 @@ export default function HotelDetailPage() {
 
           <p className="detail-desc-text">{hotel.description}</p>
 
-          {/* Booking Widget Box */}
           <div className="booking-widget-box">
-            <h3>Đặt phòng trực tuyến</h3>
-            {isBooked ? (
-              <div className="booking-confirmed-box">
-                <div className="success-icon">🎉</div>
-                <h4>Đặt phòng thành công!</h4>
-                <p>Cảm ơn bạn. Hướng dẫn check-in sẽ được gửi trước ngày đến.</p>
-                <button className="btn-secondary" onClick={() => setIsBooked(false)}>Đặt phòng khác</button>
+            <h3>Tính chi phí lưu trú</h3>
+            <label className="form-col">Số đêm nghỉ
+              <input type="number" min="1" max="365" value={nights || ''} onChange={event => setNights(Number(event.target.value))} />
+            </label>
+            <div className="price-summary-breakdown">
+              <div className="line total">
+                <span>Dự kiến cho một phòng</span>
+                <strong className="text-primary">{Number.isInteger(nights) && nights > 0 && nights <= 365 ? `${totalCost.toLocaleString('vi-VN')} ₫` : '—'}</strong>
               </div>
-            ) : (
-              <form onSubmit={handleBook}>
-                <div className="form-group">
-                  <label>Số đêm nghỉ</label>
-                  <div className="counter-row">
-                    <button
-                      type="button"
-                      className="btn-counter"
-                      onClick={() => setNights(Math.max(1, nights - 1))}
-                    >
-                      -
-                    </button>
-                    <span className="counter-val">{nights} đêm</span>
-                    <button
-                      type="button"
-                      className="btn-counter"
-                      onClick={() => setNights(nights + 1)}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label>Số người</label>
-                  <select value={guests} onChange={(e) => setGuests(Number(e.target.value))}>
-                    <option value={1}>1 khách</option>
-                    <option value={2}>2 khách</option>
-                    <option value={3}>3 khách</option>
-                    <option value={4}>4 khách</option>
-                  </select>
-                </div>
-
-                <div className="price-summary-breakdown">
-                  <div className="line">
-                    <span>{hotel.pricePerNight.toLocaleString('vi-VN')}đ × {nights} đêm:</span>
-                    <span>{totalCost.toLocaleString('vi-VN')}đ</span>
-                  </div>
-                  <div className="line">
-                    <span>Phí dịch vụ & dọn dẹp:</span>
-                    <span className="text-free">Miễn phí</span>
-                  </div>
-                  <div className="line total">
-                    <span>Tổng cộng:</span>
-                    <strong className="text-primary">{totalCost.toLocaleString('vi-VN')}đ</strong>
-                  </div>
-                </div>
-
-                <button type="submit" className="btn-primary-large">
-                  Xác nhận đặt ngay ⚡
-                </button>
-              </form>
-            )}
+            </div>
+            <p className="sub-text">Giá tham khảo theo đêm. Hãy kiểm tra giá và phòng trống với nơi lưu trú.</p>
+            <div className="detail-stay-actions">
+              <button type="button" className="btn-primary" onClick={() => setShowStayDialog(true)}>Lưu vào chuyến đi</button>
+              <a className="btn-secondary" href={mapsUrl(`${hotel.name} ${hotel.location}`)} target="_blank" rel="noopener noreferrer">Tìm trên bản đồ ↗</a>
+            </div>
           </div>
         </div>
       </div>
+      {showStayDialog && <SaveToTripDialog item={{ hotel }} onClose={() => setShowStayDialog(false)} />}
     </div>
   );
 }

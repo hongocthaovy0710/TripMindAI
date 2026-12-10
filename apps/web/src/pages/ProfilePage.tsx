@@ -1,20 +1,34 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
+import type { TravelStyle } from '../types';
+import { normalizeDestination } from '../utils/tripSuggestions';
+
+const STYLE_OPTIONS: { id: TravelStyle; label: string }[] = [
+  { id: 'chill', label: '🏖️ Thư giãn & Nghỉ dưỡng' },
+  { id: 'food', label: '🍜 Ẩm thực địa phương' },
+  { id: 'nature', label: '🌲 Thiên nhiên & Núi rừng' },
+  { id: 'culture', label: '🏛️ Lịch sử & Văn hóa' },
+  { id: 'photography', label: '📸 Check-in & Chụp ảnh' },
+  { id: 'adventure', label: '🧗 Phiêu lưu & Trekking' },
+];
 
 export default function ProfilePage() {
   const { user, logout, updateName } = useAuth();
-  const { savedTrips, favorites, addNotification } = useApp();
+  const { savedTrips, favorites, addNotification, travelStyles, toggleTravelStyle } = useApp();
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name || 'Nhà Thám Hiểm');
   const [editing, setEditing] = useState(false);
-  const [stylePrefs, setStylePrefs] = useState<string[]>(['chill', 'food']);
+  const visitedCount = new Set(savedTrips.filter(trip => trip.status === 'completed' ||
+    trip.itinerary.some(day => day.activities.some(activity => activity.visited)))
+    .map(trip => normalizeDestination(trip.destination))).size;
 
   function handleSaveName(e: FormEvent) {
     e.preventDefault();
-    updateName(name);
+    if (!name.trim()) return;
+    updateName(name.trim());
     setEditing(false);
     addNotification('Đã cập nhật thông tin thành công!', 'success');
   }
@@ -41,10 +55,12 @@ export default function ProfilePage() {
           <div className="avatar-large">
             {user?.name ? user.name[0].toUpperCase() : '👤'}
           </div>
-          {editing ? (
+          {user && editing ? (
             <form onSubmit={handleSaveName} className="edit-name-form">
               <input
                 type="text"
+                aria-label="Tên hiển thị"
+                maxLength={100}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -57,10 +73,10 @@ export default function ProfilePage() {
           ) : (
             <>
               <h2>{user?.name || 'Người dùng TripMind'}</h2>
-              <p className="user-email">{user?.email || 'user@tripmind.ai'}</p>
-              <button className="btn-text-sm" onClick={() => setEditing(true)}>
+              {user && <><p className="user-email">{user.email}</p>
+              <button className="btn-text-sm" onClick={() => { setName(user.name); setEditing(true); }}>
                 ✏️ Chỉnh sửa tên
-              </button>
+              </button></>}
             </>
           )}
 
@@ -74,8 +90,8 @@ export default function ProfilePage() {
               <span className="p-lbl">Đã lưu</span>
             </div>
             <div className="p-stat">
-              <span className="p-num">{Math.min(10, Math.max(1, savedTrips.length * 2))}</span>
-              <span className="p-lbl">Tỉnh thành</span>
+              <span className="p-num">{visitedCount}</span>
+              <span className="p-lbl">Điểm đến đã đi</span>
             </div>
           </div>
 
@@ -83,61 +99,30 @@ export default function ProfilePage() {
             <button className="btn-secondary full-width" onClick={() => navigate('/trips')}>
               Xem tất cả chuyến đi
             </button>
-            <button className="btn-danger-outline full-width" onClick={handleLogout}>
+            {user ? <button className="btn-danger-outline full-width" onClick={handleLogout}>
               Đăng xuất
-            </button>
+            </button> : <Link to="/login" className="btn-primary full-width">Đăng nhập</Link>}
           </div>
         </div>
 
         {/* Right card: Travel Persona & Preferences */}
         <div className="profile-card travel-preferences-card">
           <h3>Gu du lịch của bạn 🎒</h3>
-          <p className="sub-desc">TripMind AI sẽ ưu tiên gợi ý các địa điểm theo đúng sở thích của bạn:</p>
+          <p className="sub-desc">Các lựa chọn được lưu trên trình duyệt này và chọn sẵn khi bạn tạo lịch trình mới.</p>
 
           <div className="prefs-options-list">
-            {[
-              { id: 'chill', label: '🏖️ Thư giãn & Nghỉ dưỡng chill' },
-              { id: 'food', label: '🍜 Trải nghiệm ẩm thực địa phương' },
-              { id: 'nature', label: '🌲 Khám phá thiên nhiên & Núi rừng' },
-              { id: 'culture', label: '🏛️ Di tích lịch sử & Văn hóa' },
-              { id: 'photography', label: '📸 Sống ảo & Check-in view đẹp' },
-              { id: 'adventure', label: '🧗 Phiêu lưu mạo hiểm & Trekking' },
-            ].map((item) => (
+            {STYLE_OPTIONS.map((item) => (
               <label key={item.id} className="pref-checkbox-item">
                 <input
                   type="checkbox"
-                  checked={stylePrefs.includes(item.id)}
-                  onChange={() => {
-                    setStylePrefs((prev) =>
-                      prev.includes(item.id)
-                        ? prev.filter((i) => i !== item.id)
-                        : [...prev, item.id]
-                    );
-                    addNotification('Đã lưu tùy chọn gu du lịch!', 'info');
-                  }}
+                  checked={travelStyles.includes(item.id)}
+                  onChange={() => toggleTravelStyle(item.id)}
                 />
                 <span>{item.label}</span>
               </label>
             ))}
           </div>
 
-          <hr className="divider" />
-
-          <h3>Thông tin phiên bản</h3>
-          <div className="version-info">
-            <div className="v-row">
-              <span>Hệ thống:</span>
-              <strong>TripMind AI v2.0 (Modern Edition)</strong>
-            </div>
-            <div className="v-row">
-              <span>Backend API:</span>
-              <span className="badge-online">● Kết nối FastAPI v1</span>
-            </div>
-            <div className="v-row">
-              <span>Mô hình AI:</span>
-              <strong>AI Itinerary Engine 🧠</strong>
-            </div>
-          </div>
         </div>
       </div>
     </div>

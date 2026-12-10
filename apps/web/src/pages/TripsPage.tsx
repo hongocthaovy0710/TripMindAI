@@ -24,8 +24,7 @@ export default function TripsPage() {
     <div className="trips-page">
       <section className="page-header-banner trips-header">
         <div className="banner-content">
-          <span className="badge-pill">Hành trình của tôi 🗺️</span>
-          <h1>Quản lý chuyến đi của bạn</h1>
+          <h1>Chuyến đi của bạn</h1>
           <p>Xem lại lịch trình đã tạo, cập nhật hoạt động và chuẩn bị hành lý cho chuyến đi sắp tới</p>
         </div>
       </section>
@@ -42,6 +41,7 @@ export default function TripsPage() {
               <button
                 key={tab.key}
                 className={`tab-btn ${filterStatus === tab.key ? 'active' : ''}`}
+                aria-pressed={filterStatus === tab.key}
                 onClick={() => setFilterStatus(tab.key as TripStatus | 'all')}
               >
                 {tab.label}
@@ -84,11 +84,11 @@ export default function TripsPage() {
         ) : (
           <div className="empty-trips-card">
             <div className="empty-icon">🏖️</div>
-            <h3>{savedTrips.length ? 'Không có chuyến đi phù hợp' : 'Chưa có chuyến đi nào ở mục này'}</h3>
-            <p>{savedTrips.length ? 'Thử đổi từ khóa hoặc trạng thái lọc.' : 'Hãy để AI của TripMind giúp bạn lên lịch trình!'}</p>
+            <h3>{savedTrips.length ? 'Không có chuyến đi phù hợp' : 'Bạn chưa lưu chuyến đi nào'}</h3>
+            <p>{savedTrips.length ? 'Thử đổi từ khóa hoặc trạng thái lọc.' : 'Tạo lịch trình và lưu để xem lại tại đây.'}</p>
             {savedTrips.length > 0 && <button className="btn-secondary" onClick={() => { setQuery(''); setFilterStatus('all'); }}>Xóa bộ lọc</button>}
             <Link to="/create-trip" className="btn-primary-large">
-              ✨ Tạo chuyến đi đầu tiên ngay
+              {savedTrips.length ? 'Tạo chuyến đi mới' : 'Tạo chuyến đi đầu tiên'}
             </Link>
           </div>
         )}

@@ -133,23 +133,21 @@ export default function Navbar() {
       {/* Mobile menu */}
       {menuOpen && (
         <div id="mobile-navigation" className="mobile-menu">
+          <NavLink to="/" end className="mobile-link" onClick={() => setMenuOpen(false)}>⌂ Trang chủ</NavLink>
+          <NavLink to="/explore" className="mobile-link" onClick={() => setMenuOpen(false)}>⌖ Khám phá</NavLink>
           <NavLink to="/create-trip" className="mobile-link" onClick={() => setMenuOpen(false)}>✧ Tạo chuyến đi</NavLink>
+          <NavLink to="/trips" className="mobile-link" onClick={() => setMenuOpen(false)}>🗺️ Chuyến đi</NavLink>
+          <NavLink to="/favorites" className="mobile-link" onClick={() => setMenuOpen(false)}>♡ Yêu thích</NavLink>
+          <NavLink to="/hotels" className="mobile-link" onClick={() => setMenuOpen(false)}>🏨 Khách sạn</NavLink>
           <NavLink to="/restaurants" className="mobile-link" onClick={() => setMenuOpen(false)}>♨ Ăn uống</NavLink>
           <NavLink to="/transport" className="mobile-link" onClick={() => setMenuOpen(false)}>↗ Thuê xe & di chuyển</NavLink>
           {isLoggedIn ? (
             <>
-              <NavLink to="/" end className="mobile-link" onClick={() => setMenuOpen(false)}>🏠 Trang chủ</NavLink>
-              <NavLink to="/explore" className="mobile-link" onClick={() => setMenuOpen(false)}>🔍 Khám phá</NavLink>
-              <NavLink to="/trips" className="mobile-link" onClick={() => setMenuOpen(false)}>🗺️ Chuyến đi</NavLink>
-              <NavLink to="/hotels" className="mobile-link" onClick={() => setMenuOpen(false)}>🏨 Khách sạn</NavLink>
-              <NavLink to="/favorites" className="mobile-link" onClick={() => setMenuOpen(false)}>❤️ Yêu thích</NavLink>
               <NavLink to="/profile" className="mobile-link" onClick={() => setMenuOpen(false)}>👤 Hồ sơ</NavLink>
               <button className="mobile-link danger" onClick={handleLogout}>🚪 Đăng xuất</button>
             </>
           ) : (
             <>
-              <Link to="/explore" className="mobile-link">Khám phá</Link>
-              <Link to="/hotels" className="mobile-link">Khách sạn</Link>
               <Link to="/login" className="mobile-link" onClick={() => setMenuOpen(false)}>Đăng nhập</Link>
               <Link to="/register" className="mobile-link" onClick={() => setMenuOpen(false)}>Đăng ký</Link>
             </>

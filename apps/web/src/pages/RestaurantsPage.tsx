@@ -3,7 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { places } from '../data/places';
 import { destinations } from '../data/destinations';
 import { PlaceCard } from '../components/Cards';
-import { useApp } from '../context/AppContext';
+import SaveToTripDialog from '../components/SaveToTripDialog';
+import type { Place } from '../types';
+import { normalizeDestination } from '../utils/tripSuggestions';
 
 export default function RestaurantsPage() {
   const [searchParams] = useSearchParams();
@@ -11,7 +13,7 @@ export default function RestaurantsPage() {
   const [selectedType, setSelectedType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  const { addNotification } = useApp();
+  const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
 
   const foodPlaces = useMemo(() => {
     return places.filter((p) => p.category === 'restaurant' || p.category === 'cafe');
@@ -23,10 +25,10 @@ export default function RestaurantsPage() {
       if (selectedType === 'cafe' && p.category !== 'cafe') return false;
       if (selectedType === 'restaurant' && p.category !== 'restaurant') return false;
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const mName = p.name.toLowerCase().includes(q);
-        const mLoc = p.location.toLowerCase().includes(q);
-        const mTag = p.tags.some((t) => t.toLowerCase().includes(q));
+        const q = normalizeDestination(searchQuery);
+        const mName = normalizeDestination(p.name).includes(q);
+        const mLoc = normalizeDestination(p.location).includes(q);
+        const mTag = p.tags.some((t) => normalizeDestination(t).includes(q));
         if (!mName && !mLoc && !mTag) return false;
       }
       return true;
@@ -44,13 +46,14 @@ export default function RestaurantsPage() {
           <div className="header-search-box">
             <span className="search-icon">🍜</span>
             <input
-              type="text"
+              type="search"
+              aria-label="Tìm quán ăn hoặc quán cà phê"
               placeholder="Tìm món ngon: Bánh căn, Mì Quảng, Cafe trứng, Hải sản..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
             {searchQuery && (
-              <button className="clear-btn" onClick={() => setSearchQuery('')}>✕</button>
+              <button className="clear-btn" aria-label="Xóa từ khóa" onClick={() => setSearchQuery('')}>✕</button>
             )}
           </div>
         </div>
@@ -105,10 +108,9 @@ export default function RestaurantsPage() {
           </div>
         </aside>
 
-        <main className="explore-main">
+        <div className="explore-main">
           <div className="results-header">
             <h2>Tìm thấy {filteredPlaces.length} quán ăn & đồ uống</h2>
-            <span className="sort-hint">Được AI tuyển chọn</span>
           </div>
 
           {filteredPlaces.length > 0 ? (
@@ -117,7 +119,7 @@ export default function RestaurantsPage() {
                 <PlaceCard
                   key={p.id}
                   place={p}
-                  onAddToTrip={(pl) => addNotification(`Đã thêm ${pl.name} vào danh sách dự định!`, 'success')}
+                  onAddToTrip={setSelectedPlace}
                 />
               ))}
             </div>
@@ -128,8 +130,9 @@ export default function RestaurantsPage() {
               <p>Hãy thử tìm với từ khóa ẩm thực khác nhé.</p>
             </div>
           )}
-        </main>
+        </div>
       </div>
+      {selectedPlace && <SaveToTripDialog item={{ place: selectedPlace }} onClose={() => setSelectedPlace(null)} />}
     </div>
   );
 }

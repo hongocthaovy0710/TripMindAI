@@ -1,5 +1,6 @@
 import TravelImage from '../components/TravelImage';
 import PhotoCredit from '../components/PhotoCredit';
+import SaveToTripDialog from '../components/SaveToTripDialog';
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { places } from '../data/places';
@@ -9,7 +10,7 @@ import { useApp } from '../context/AppContext';
 export default function PlaceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { isFavorite, toggleFavorite, savedTrips, updateTrip, addNotification, discoveredPlaces } = useApp();
+  const { isFavorite, toggleFavorite, addNotification, discoveredPlaces } = useApp();
 
   const place = [...places, ...discoveredPlaces].find((p) => p.id === id);
   const [showTripModal, setShowTripModal] = useState(false);
@@ -33,50 +34,14 @@ export default function PlaceDetailPage() {
     .filter((p) => p.id !== currentPlace.id && (currentPlace.nearbyPlaces?.includes(p.id) || p.destinationId === currentPlace.destinationId))
     .slice(0, 3);
 
-  function handleShare() {
-    navigator.clipboard?.writeText(window.location.href);
-    setCopied(true);
-    addNotification('Đã sao chép liên kết vào bộ nhớ tạm!', 'info');
-    setTimeout(() => setCopied(false), 2000);
-  }
-
-  function handleAddToTrip(tripId: string) {
-    const target = savedTrips.find((t) => t.id === tripId);
-    if (!target) return;
-
-    const newActivity = {
-      id: crypto.randomUUID(),
-      name: currentPlace.name,
-      location: currentPlace.location,
-      cost: currentPlace.price,
-      priority: 'high' as const,
-      category: currentPlace.category,
-      image: currentPlace.image,
-      imageCredit: currentPlace.imageCredit,
-      sourceUrl: currentPlace.sourceUrl,
-      priceUnknown: currentPlace.priceLabel === 'Chưa có giá',
-      placeId: currentPlace.id,
-      time: '14:00',
-    };
-
-    const updatedItinerary = [...target.itinerary];
-    if (updatedItinerary.length === 0) {
-      updatedItinerary.push({ day: 1, activities: [newActivity] });
-    } else {
-      updatedItinerary[0] = {
-        ...updatedItinerary[0],
-        activities: [...updatedItinerary[0].activities, newActivity],
-      };
+  async function handleShare() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      addNotification('Chưa sao chép được. Bạn có thể sao chép từ thanh địa chỉ.', 'warning');
     }
-
-    updateTrip({
-      ...target,
-      itinerary: updatedItinerary,
-      estimated_cost: target.estimated_cost + currentPlace.price,
-    });
-
-    addNotification(`Đã thêm "${currentPlace.name}" vào chuyến đi ${target.destination}!`, 'success');
-    setShowTripModal(false);
   }
 
   return (
@@ -143,14 +108,7 @@ export default function PlaceDetailPage() {
           <div className="detail-price-box">
             <button
               className="btn-primary-large"
-              onClick={() => {
-                if (savedTrips.length === 0) {
-                  addNotification('Bạn chưa có chuyến đi nào. Vui lòng tạo chuyến đi trước!', 'warning');
-                  navigate('/create-trip');
-                } else {
-                  setShowTripModal(true);
-                }
-              }}
+              onClick={() => setShowTripModal(true)}
             >
               ➕ Thêm vào lịch trình của tôi
             </button>
@@ -232,35 +190,7 @@ export default function PlaceDetailPage() {
         </section>
       )}
 
-      {/* Add To Trip Modal */}
-      {showTripModal && (
-        <div className="modal-overlay" onClick={() => setShowTripModal(false)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Chọn chuyến đi để thêm địa điểm</h3>
-              <button className="close-btn" onClick={() => setShowTripModal(false)}>✕</button>
-            </div>
-            <div className="modal-body">
-              <p>Thêm <strong>{place.name}</strong> vào:</p>
-              <div className="trip-select-list">
-                {savedTrips.map((trip) => (
-                  <button
-                    key={trip.id}
-                    className="trip-select-item"
-                    onClick={() => handleAddToTrip(trip.id)}
-                  >
-                    <div>
-                      <strong>{trip.destination}</strong>
-                      <span className="sub-text">({trip.days} ngày)</span>
-                    </div>
-                    <span className="arrow">➕ Thêm vào Ngày 1</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {showTripModal && <SaveToTripDialog item={{ place }} onClose={() => setShowTripModal(false)} />}
     </div>
   );
 }
