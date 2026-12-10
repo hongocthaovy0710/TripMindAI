@@ -48,6 +48,7 @@ def main():
         ("8.2 Kiểm thử Tích hợp (Integration Testing)", "integration"),
         ("8.3 Kiểm thử Hệ thống (System Testing)", "system"),
         ("8.5 Ma trận Thiết kế Kiểm thử (BVA & EP)", "design_matrix"),
+        ("Tìm và xác minh địa điểm", "discovery"),
     ]
 
     results = []

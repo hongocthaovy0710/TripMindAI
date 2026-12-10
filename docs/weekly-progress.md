@@ -1,5 +1,16 @@
 # Tiến độ theo tuần và bàn giao TripMind AI
 
+## Tuần 07–13/12/2026 — Hoàn thiện tìm địa điểm và kiểm thử
+
+- Từ khóa và bộ lọc trang Khám phá được khôi phục từ URL. Lọc theo chi phí tối đa chỉ hiển thị địa điểm có giá đã biết.
+- Khi yêu cầu tìm kiếm quá thời gian chờ, ứng dụng thử dùng bộ sưu tập cục bộ. Truy vấn khác vẫn có thể tải lại bộ sưu tập sau một lỗi tải tạm thời.
+- Ngày 10/12, frontend đạt 25 bài kiểm thử và build production thành công. Backend đạt 67 bài kiểm thử. Quy trình backend chạy đủ 5 nhóm, gồm nhóm xác minh địa điểm mới. Phiên này chưa kiểm được thao tác trên trình duyệt vì dịch vụ điều khiển trình duyệt không khả dụng.
+
+## Tuần 30/11–06/12/2026 — Tổng hợp hạng mục khám phá điểm đến
+
+- Đưa phần tìm địa điểm từ nhiều nguồn, kiểm tra tọa độ, bộ sưu tập dùng khi mất kết nối và ghi công ảnh vào bàn giao. Lịch trình lưu giữ tên, nguồn và ảnh của điểm dừng tìm được. Chi tiết trong [hướng dẫn nguồn dữ liệu](place-discovery.md).
+- Ghi nhận ngày 10/12/2026. Khoảng tuần dùng để nhóm hạng mục bàn giao. Thời điểm triển khai trong tuần chưa được xác nhận.
+
 ## Cập nhật thực tế 16/11/2026 — Giao diện và gợi ý lịch trình
 
 Đã cập nhật Navbar, responsive và bộ ảnh; thiết kế lại kết quả lịch trình với ảnh hoạt động, gợi ý lưu trú/ăn uống/điểm chơi/thuê xe theo điểm đến. Xem [chi tiết và kiểm tra](ui-refresh.md). Các thay đổi của đợt này dùng ngày thực tế, tách với bốn mốc hồi tố bên dưới.

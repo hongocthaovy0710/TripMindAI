@@ -68,7 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setNotifications((prev) => [
       {
         id: crypto.randomUUID(),
-        message: `AI đã tạo lịch trình cho chuyến đi ${trip.destination}!`,
+        message: `Đã lưu lịch trình cho chuyến đi ${trip.destination}!`,
         type: 'success',
         read: false,
         createdAt: new Date().toISOString(),

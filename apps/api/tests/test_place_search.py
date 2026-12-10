@@ -3,6 +3,9 @@ import pytest
 from tripmind import place_search as ps
 
 
+pytestmark = pytest.mark.discovery
+
+
 @pytest.fixture(autouse=True)
 def discovery_db(monkeypatch, tmp_path):
     monkeypatch.setattr(ps, 'CACHE_PATH', tmp_path / 'discovery.db')

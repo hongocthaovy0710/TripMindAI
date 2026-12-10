@@ -13,18 +13,19 @@ const CATEGORIES: { key: PlaceCategory | 'all'; label: string; icon: string }[] 
   { key: 'attraction', label: 'Điểm tham quan', icon: '📍' },
   { key: 'restaurant', label: 'Nhà hàng', icon: '🍜' },
   { key: 'cafe', label: 'Quán cafe', icon: '☕' },
+  { key: 'hotel', label: 'Lưu trú', icon: '🏨' },
   { key: 'activity', label: 'Hoạt động trải nghiệm', icon: '🎯' },
   { key: 'shopping', label: 'Mua sắm & Chợ', icon: '🛍️' },
 ];
 
 export default function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialDest = searchParams.get('destination') || searchParams.get('dest') || 'all';
-  const initialCat = ((searchParams.get('category') || searchParams.get('cat')) as PlaceCategory) || 'all';
-
-  const [selectedDest, setSelectedDest] = useState<string>(initialDest);
-  const [selectedCategory, setSelectedCategory] = useState<PlaceCategory | 'all'>(initialCat);
-  const [searchQuery, setSearchQuery] = useState<string>(searchParams.get('q') || '');
+  const destinationParam = searchParams.get('destination') || searchParams.get('dest');
+  const selectedDestination = destinations.find(destination => destination.id === destinationParam);
+  const selectedDest = selectedDestination?.id || 'all';
+  const categoryParam = searchParams.get('category') || searchParams.get('cat');
+  const selectedCategory = CATEGORIES.find(category => category.key === categoryParam)?.key || 'all';
+  const searchQuery = searchParams.get('q') || '';
   const [priceFilter, setPriceFilter] = useState<number>(1000000);
   const [minRating, setMinRating] = useState<number>(0);
   const [selectedPlaceModal, setSelectedPlaceModal] = useState<Place | null>(null);
@@ -37,6 +38,21 @@ export default function ExplorePage() {
   const [sourceLabel, setSourceLabel] = useState('');
   const [catalogPlaces, setCatalogPlaces] = useState<Place[]>([]);
   const [visibleCount, setVisibleCount] = useState(24);
+
+  function setSearchQuery(query: string) {
+    const next = new URLSearchParams(searchParams);
+    if (query) next.set('q', query);
+    else next.delete('q');
+    setSearchParams(next, { replace: true });
+  }
+
+  function resetFilters() {
+    setSearchParams({});
+    setPriceFilter(1000000);
+    setMinRating(0);
+    setVisibleCount(24);
+  }
+
   useEffect(() => { let active = true; getDiscoveryCatalog().then(items => {
     if (!active) return;
     const found = items.flatMap(item => item.places);
@@ -53,7 +69,7 @@ export default function ExplorePage() {
     if (query.length < 2) return () => controller.abort();
     const timer = setTimeout(async () => {
       try {
-        const result = await discoverDestination(query, AbortSignal.any([controller.signal, AbortSignal.timeout(40000)]));
+        const result = await discoverDestination(query, controller.signal);
         if (controller.signal.aborted) return;
         const found = result.places;
         setSourceLabel(result.source + (result.cached ? ' · Dữ liệu đã thu thập' : ' · Tìm trực tuyến'));
@@ -74,7 +90,7 @@ export default function ExplorePage() {
       if (selectedDest !== 'all' && p.destinationId !== selectedDest && !remoteIds.has(p.id)) return false;
       if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
       if (p.rating < minRating) return false;
-      if (p.price > priceFilter && priceFilter < 1000000) return false;
+      if (priceFilter < 1000000 && (p.price > priceFilter || p.priceLabel === 'Chưa có giá')) return false;
       if (searchQuery.trim() && !remoteIds.has(p.id)) {
         const q = normalizeDestination(searchQuery);
         const matchName = normalizeDestination(p.name).includes(q);
@@ -147,12 +163,14 @@ export default function ExplorePage() {
             <span className="search-icon">🔍</span>
             <input
               type="text"
+              aria-label="Tìm địa điểm"
+              maxLength={160}
               placeholder="Tìm theo tên địa điểm, thành phố, món ăn, hoạt động..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
             {searchQuery && (
-              <button className="clear-btn" onClick={() => setSearchQuery('')}>✕</button>
+              <button className="clear-btn" aria-label="Xóa từ khóa" onClick={() => setSearchQuery('')}>✕</button>
             )}
           </div>
         </div>
@@ -166,13 +184,7 @@ export default function ExplorePage() {
               <h3>Bộ lọc tìm kiếm</h3>
               <button
                 className="btn-text"
-                onClick={() => {
-                  setSelectedDest('all');
-                  setSelectedCategory('all');
-                  setSearchQuery('');
-                  setPriceFilter(1000000);
-                  setMinRating(0);
-                }}
+                onClick={resetFilters}
               >
                 Đặt lại
               </button>
@@ -183,10 +195,7 @@ export default function ExplorePage() {
               <label>Điểm đến (Thành phố)</label>
               <select
                 value={selectedDest}
-                onChange={(e) => {
-                  setSelectedDest(e.target.value);
-                  setSearchParams({ destination: e.target.value, category: selectedCategory });
-                }}
+                onChange={(e) => setSearchParams({ destination: e.target.value, category: selectedCategory, q: searchQuery })}
               >
                 <option value="all">Tất cả điểm đến</option>
                 {destinations.map((d) => (
@@ -254,10 +263,8 @@ export default function ExplorePage() {
               <button
                 key={cat.key}
                 className={`cat-tab-btn ${selectedCategory === cat.key ? 'active' : ''}`}
-                onClick={() => {
-                  setSelectedCategory(cat.key);
-                  setSearchParams({ destination: selectedDest, category: cat.key });
-                }}
+                aria-pressed={selectedCategory === cat.key}
+                onClick={() => setSearchParams({ destination: selectedDest, category: cat.key, q: searchQuery })}
               >
                 <span className="cat-icon">{cat.icon}</span>
                 <span>{cat.label}</span>
@@ -269,9 +276,9 @@ export default function ExplorePage() {
           <div className="results-header">
             <h2>
               Kết quả ({filteredPlaces.length})
-              {selectedDest !== 'all' && (
+              {selectedDestination && (
                 <span className="tag-highlight">
-                  tại {destinations.find((d) => d.id === selectedDest)?.name}
+                  tại {selectedDestination.name}
                 </span>
               )}
             </h2>
@@ -296,13 +303,7 @@ export default function ExplorePage() {
               <p>Hãy thử nới lỏng bộ lọc hoặc tìm kiếm từ khóa khác.</p>
               <button
                 className="btn-primary"
-                onClick={() => {
-                  setSelectedDest('all');
-                  setSelectedCategory('all');
-                  setSearchQuery('');
-                  setPriceFilter(1000000);
-                  setMinRating(0);
-                }}
+                onClick={resetFilters}
               >
                 Xem tất cả địa điểm
               </button>

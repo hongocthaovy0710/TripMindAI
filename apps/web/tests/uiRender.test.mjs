@@ -76,11 +76,12 @@ test('all main screens and place/hotel detail pages render without runtime error
   }
 });
 
-test('harvested destination survives offline backend and keeps real photo URLs and attribution', async () => {
+test('harvested destination survives an offline backend or timeout and preserves attribution', async () => {
   const catalog = JSON.parse(readFileSync(new URL('../public/data/discovery.json', import.meta.url), 'utf8'));
   const originalFetch = globalThis.fetch;
+  let backendError = new TypeError('backend offline');
   globalThis.fetch = async input => {
-    if (String(input).startsWith('/api/')) throw new TypeError('backend offline');
+    if (String(input).startsWith('/api/')) throw backendError;
     return new Response(JSON.stringify(catalog), { headers: { 'Content-Type': 'application/json' } });
   };
   try {
@@ -97,7 +98,22 @@ test('harvested destination survives offline backend and keeps real photo URLs a
     assert.ok(!html.includes('Chưa có giá'));
     assert.ok(!html.includes('activity-price'));
     assert.ok(!html.includes('NaN'));
+
+    backendError = new DOMException('request timed out', 'TimeoutError');
+    const controller = new AbortController();
+    assert.ok((await discoverDestination('Huế', controller.signal)).cached);
+    await assert.rejects(discoverDestination('Uncatalogued destination', controller.signal), /phản hồi quá lâu/);
+    controller.abort();
+    await assert.rejects(discoverDestination('Huế', controller.signal), { name: 'AbortError' });
   } finally { globalThis.fetch = originalFetch; }
+});
+
+test('explore links render the search and selected filters from the URL', async () => {
+  const { default: Explore } = await server.ssrLoadModule('/src/pages/ExplorePage.tsx');
+  const html = renderToStaticMarkup(withProviders(React.createElement(Explore), '/explore?dest=danang&cat=restaurant&q=Hu%E1%BA%BF'));
+  assert.match(html, /aria-label="Tìm địa điểm"[^>]*value="Huế"/);
+  assert.match(html, /value="danang" selected=""/);
+  assert.match(html, /aria-pressed="true"><span[^>]*>🍜<\/span><span>Nhà hàng/);
 });
 
 test('harvested favorite and its detail remain available from persisted place metadata', async () => {

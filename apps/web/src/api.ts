@@ -76,7 +76,7 @@ export interface Trip {
 export const api = {
   searchPlaces: (query: string, signal?: AbortSignal) =>
     request<import('./types').DiscoveryResult>(`/places/search?q=${encodeURIComponent(query)}`, {
-      signal: signal || AbortSignal.timeout(40000),
+      signal,
     }),
   register: (email: string, password: string, name: string) =>
     request<{ token: string }>("/auth/register", {
