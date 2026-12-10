@@ -9,6 +9,8 @@ import { downloadTrip } from '../utils/tripExport';
 import { activityImage, addPlaceToDay, mapsUrl, resolveDestination } from '../utils/tripSuggestions';
 import TravelImage from '../components/TravelImage';
 import TripSuggestions from '../components/TripSuggestions';
+import ActivityActions from '../components/ActivityActions';
+import PhotoCredit from '../components/PhotoCredit';
 
 export default function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -152,7 +154,7 @@ export default function TripDetailPage() {
         className="trip-detail-hero"
         style={{
           backgroundImage: `linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.7)), url(${
-            resolveDestination(trip.destination, trip.destinationId)?.image || trip.coverImage || '/images/fallback.svg'
+            (trip.coverCredit ? trip.coverImage : resolveDestination(trip.destination, trip.destinationId)?.image || trip.coverImage) || '/images/fallback.svg'
           })`,
         }}
       >
@@ -197,6 +199,7 @@ export default function TripDetailPage() {
             </div>
 
             <h1>Khám phá {trip.destination}</h1>
+            <PhotoCredit credit={trip.coverCredit} />
             <p className="hero-sub">{trip.days} ngày · {trip.travelers || 2} thành viên · Tối ưu bởi TripMind AI</p>
 
             {/* Quick stats in hero */}
@@ -221,6 +224,7 @@ export default function TripDetailPage() {
       </div>
 
       <div className="page-container trip-detail-body">
+        {['multisource', 'openstreetmap'].includes(trip.generationSource || '') && trip.resolutionVersion !== 2 && <div className="discovery-notice draft-notice" role="alert"><strong>Lịch trình cũ chưa được xác minh vị trí</strong><p>Lịch trình này có thể dùng kết quả tìm kiếm sai thành phố từ phiên bản cũ. Hãy tạo lại trước khi sử dụng.</p><Link to="/create-trip" state={{ destination: trip.destination }}>Tạo lại lịch trình với vị trí được kiểm tra ↗</Link></div>}
         {/* Left: Day Timeline */}
         <div className="timeline-section">
           {/* Day selection tabs */}
@@ -254,11 +258,12 @@ export default function TripDetailPage() {
 
                   <div className="activities-timeline">
                     {day.activities.map((act, actIdx) => (
-                      <div key={act.id || actIdx} className="timeline-item">
+                      <div key={act.id || actIdx} className={`timeline-item ${act.visited ? 'activity-visited' : ''}`}>
                         <div className="timeline-time">{act.time || '09:00'}</div>
                         <div className="timeline-marker" />
                         <div className="timeline-content">
                           <TravelImage className="saved-activity-image" src={activityImage(act, trip.destination)} alt={`Ảnh minh họa ${act.name}`} />
+                          <PhotoCredit credit={act.imageCredit} />
                           <div className="content-top">
                             <h4>{act.name}</h4>
                             <div className="priority-control">
@@ -288,10 +293,10 @@ export default function TripDetailPage() {
                           </div>
                           <div className="content-meta">
                             <span>📍 {act.location}</span>
-                            <span className="dot">•</span>
-                            <span>💰 {act.cost.toLocaleString('vi-VN')} VNĐ</span>
                             <a className="activity-map-link" href={mapsUrl(`${act.name} ${act.location || trip.destination}`)} target="_blank" rel="noopener noreferrer">Xem bản đồ ↗</a>
                           </div>
+                          <ActivityActions activity={act} destination={trip.destination} onVisited={() => updateTrip({ ...trip,
+                            itinerary: trip.itinerary.map((item, di) => di === dayIdx ? { ...item, activities: item.activities.map((activity, ai) => ai === actIdx ? { ...activity, visited: !activity.visited } : activity) } : item) })} />
                         </div>
                       </div>
                     ))}

@@ -2,7 +2,7 @@
  * API client — gọi backend TripMind AI (theo API design 5.5).
  * Tự đính kèm JWT vào header Authorization nếu đã đăng nhập.
  */
-const BASE = "http://127.0.0.1:8000/api/v1";
+const BASE = '/api/v1';
 
 function getToken(): string | null {
   try {
@@ -74,6 +74,10 @@ export interface Trip {
 }
 
 export const api = {
+  searchPlaces: (query: string, signal?: AbortSignal) =>
+    request<import('./types').DiscoveryResult>(`/places/search?q=${encodeURIComponent(query)}`, {
+      signal: signal || AbortSignal.timeout(40000),
+    }),
   register: (email: string, password: string, name: string) =>
     request<{ token: string }>("/auth/register", {
       method: "POST",

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Place, Trip } from '../types';
 import { mapsUrl, tripSuggestions } from '../utils/tripSuggestions';
 import TravelImage from './TravelImage';
+import PhotoCredit from './PhotoCredit';
 
 type SuggestionTab = 'hotels' | 'food' | 'experiences' | 'transport';
 interface Props {
@@ -71,8 +72,8 @@ export default function TripSuggestions({ trip, dayNumber, onAddPlace, onSelectH
           <div className="suggestion-photo"><TravelImage src={place.image} alt={`Ảnh minh họa cho ${place.name}`} /><span className="photo-label">
             {place.category === 'shopping' ? 'Ăn vặt & chợ' : place.category === 'cafe' ? 'Cà phê' : tab === 'food' ? 'Ẩm thực' : 'Khám phá'}</span></div>
           <div className="suggestion-info"><p className="suggestion-location">{place.location}</p><h3><Link to={`/places/${place.id}`}>{place.name}</Link></h3>
+            <PhotoCredit credit={place.imageCredit} />
             <p className="suggestion-caption">{place.tags.slice(0, 3).join(' · ')}</p>
-            <div className="suggestion-price"><strong>{place.price ? `${place.price.toLocaleString('vi-VN')}đ` : 'Miễn phí'}</strong><span>{place.price ? ' / dự tính' : ' tham quan'}</span></div>
             <div className="suggestion-actions"><button disabled={added} onClick={() => onAddPlace(place, dayNumber)}>
               {added ? '✓ Đã có trong ngày' : `+ Thêm vào ngày ${dayNumber}`}</button>
               <a href={mapsUrl(`${place.name} ${place.location}`)} target="_blank" rel="noopener noreferrer">Bản đồ ↗</a></div>

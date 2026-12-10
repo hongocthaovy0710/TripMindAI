@@ -1,5 +1,7 @@
-import { useState, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { discoverDestination, getDiscoveryCatalog } from '../utils/discovery';
+import { normalizeDestination } from '../utils/tripSuggestions';
 import { places } from '../data/places';
 import { destinations } from '../data/destinations';
 import { PlaceCard } from '../components/Cards';
@@ -27,24 +29,62 @@ export default function ExplorePage() {
   const [minRating, setMinRating] = useState<number>(0);
   const [selectedPlaceModal, setSelectedPlaceModal] = useState<Place | null>(null);
 
-  const { savedTrips, updateTrip, addNotification } = useApp();
+  const { savedTrips, updateTrip, addNotification, rememberPlaces } = useApp();
+  const [remotePlaces, setRemotePlaces] = useState<Place[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [sourceLabel, setSourceLabel] = useState('');
+  const [catalogPlaces, setCatalogPlaces] = useState<Place[]>([]);
+  const [visibleCount, setVisibleCount] = useState(24);
+  useEffect(() => { let active = true; getDiscoveryCatalog().then(items => {
+    if (!active) return;
+    const found = items.flatMap(item => item.places);
+    setCatalogPlaces(found); rememberPlaces(found);
+  }); return () => { active = false; }; }, [rememberPlaces]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const query = searchQuery.trim();
+    setRemotePlaces([]);
+    setSearchError('');
+    setSourceLabel('');
+    setVisibleCount(24);
+    setSearching(query.length >= 2);
+    if (query.length < 2) return () => controller.abort();
+    const timer = setTimeout(async () => {
+      try {
+        const result = await discoverDestination(query, AbortSignal.any([controller.signal, AbortSignal.timeout(40000)]));
+        if (controller.signal.aborted) return;
+        const found = result.places;
+        setSourceLabel(result.source + (result.cached ? ' · Dữ liệu đã thu thập' : ' · Tìm trực tuyến'));
+        setRemotePlaces(found);
+        rememberPlaces(found);
+      } catch (error) {
+        if (!controller.signal.aborted) setSearchError(error instanceof Error ? error.message : 'Chưa kết nối được tìm kiếm trực tuyến.');
+      } finally {
+        if (!controller.signal.aborted) setSearching(false);
+      }
+    }, 650);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [searchQuery, retry, rememberPlaces]);
 
   const filteredPlaces = useMemo(() => {
-    return places.filter((p) => {
-      if (selectedDest !== 'all' && p.destinationId !== selectedDest) return false;
+    const remoteIds = new Set(remotePlaces.map(place => place.id));
+    return [...new Map([...places, ...catalogPlaces, ...remotePlaces].map(place => [place.id, place])).values()].filter((p) => {
+      if (selectedDest !== 'all' && p.destinationId !== selectedDest && !remoteIds.has(p.id)) return false;
       if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
       if (p.rating < minRating) return false;
       if (p.price > priceFilter && priceFilter < 1000000) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchName = p.name.toLowerCase().includes(q);
-        const matchLoc = p.location.toLowerCase().includes(q);
-        const matchTag = p.tags.some((t) => t.toLowerCase().includes(q));
+      if (searchQuery.trim() && !remoteIds.has(p.id)) {
+        const q = normalizeDestination(searchQuery);
+        const matchName = normalizeDestination(p.name).includes(q);
+        const matchLoc = normalizeDestination(p.location).includes(q);
+        const matchTag = p.tags.some((t) => normalizeDestination(t).includes(q));
         if (!matchName && !matchLoc && !matchTag) return false;
       }
       return true;
     });
-  }, [selectedDest, selectedCategory, searchQuery, priceFilter, minRating]);
+  }, [selectedDest, selectedCategory, searchQuery, priceFilter, minRating, remotePlaces, catalogPlaces]);
 
   function handleAddToTrip(place: Place) {
     if (savedTrips.length === 0) {
@@ -67,6 +107,9 @@ export default function ExplorePage() {
       priority: 'medium' as const,
       category: selectedPlaceModal.category,
       image: selectedPlaceModal.image,
+      imageCredit: selectedPlaceModal.imageCredit,
+      sourceUrl: selectedPlaceModal.sourceUrl,
+      priceUnknown: selectedPlaceModal.priceLabel === 'Chưa có giá',
       placeId: selectedPlaceModal.id,
       time: '09:00',
     };
@@ -96,9 +139,9 @@ export default function ExplorePage() {
       {/* Header Banner */}
       <section className="page-header-banner">
         <div className="banner-content">
-          <span className="badge-pill">Khám phá Việt Nam 🇻🇳</span>
+          <span className="badge-pill">Một thế giới đang chờ bạn 🌏</span>
           <h1>Điểm đến & Hoạt động hấp dẫn</h1>
-          <p>Tìm kiếm hàng trăm địa điểm du lịch, ẩm thực, check-in được gợi ý thông minh bởi TripMind AI</p>
+          <p>Tìm thành phố, địa danh, quán ăn ở Việt Nam và thế giới — từ Wikipedia, Wikimedia Commons và OpenStreetMap.</p>
           
           <div className="header-search-box">
             <span className="search-icon">🔍</span>
@@ -198,6 +241,13 @@ export default function ExplorePage() {
 
         {/* Main Content */}
         <main className="explore-main">
+          {searchQuery.trim().length >= 2 && <div className="discovery-notice" role="status" aria-live="polite">
+            <strong>{searching ? 'Đang tìm địa điểm trên bản đồ thế giới…' : `Khám phá “${searchQuery.trim()}”`}</strong>
+            <p>{searchError || `${sourceLabel || 'Đang truy vấn các nguồn dữ liệu…'}. Giá và đánh giá chưa xác minh; nguồn ảnh được ghi dưới từng địa điểm.`}</p>
+            {searchError && <button className="btn-secondary" onClick={() => setRetry(value => value + 1)}>Thử tìm lại</button>}
+            <Link className="discovery-plan-link" to="/create-trip" state={{ destination: searchQuery.trim() }}>Lên lịch trình tại đây ↗</Link>
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Nguồn dữ liệu ↗</a>
+          </div>}
           {/* Category Tabs */}
           <div className="category-scroll-bar">
             {CATEGORIES.map((cat) => (
@@ -231,7 +281,7 @@ export default function ExplorePage() {
           {/* Grid */}
           {filteredPlaces.length > 0 ? (
             <div className="places-grid">
-              {filteredPlaces.map((place) => (
+              {filteredPlaces.slice(0, visibleCount).map((place) => (
                 <PlaceCard
                   key={place.id}
                   place={place}
@@ -258,6 +308,7 @@ export default function ExplorePage() {
               </button>
             </div>
           )}
+          {filteredPlaces.length > visibleCount && <button className="btn-secondary" onClick={() => setVisibleCount(count => count + 24)}>Xem thêm địa điểm ({filteredPlaces.length - visibleCount}) ↓</button>}
         </main>
       </div>
 

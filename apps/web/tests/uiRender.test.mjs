@@ -6,6 +6,7 @@ import { StaticRouter, Routes, Route } from 'react-router-dom';
 import { createServer } from 'vite';
 import { destinations } from '../src/data/destinations.ts';
 import { buildLocalItinerary } from '../src/utils/localItinerary.ts';
+import { readFileSync } from 'node:fs';
 
 // Vite's SSR loader exercises the real TSX components without controlling a user's browser.
 const server = await createServer({ configFile: false, esbuild: { jsx: 'automatic' }, ssr: { resolve: { externalConditions: ['node', 'module-sync'] } }, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
@@ -24,7 +25,7 @@ function withProviders(component, location = '/') {
 test('generated itinerary renders photos, day selection, save controls and local recommendations for all eight destinations', () => {
   for (const destination of destinations) {
     const trip = buildLocalItinerary(destination.name, 3, 5000000, [], 2, '2026-11-20');
-    const html = renderToStaticMarkup(React.createElement(StaticRouter, null, React.createElement(Preview, {
+    const html = renderToStaticMarkup(withProviders(React.createElement(Preview, {
       trip, onSave: noOp, onPriorityChange: noOp, onAddPlace: noOp, onSelectHotel: noOp,
     })));
     assert.ok(html.includes(destination.name));
@@ -73,4 +74,44 @@ test('all main screens and place/hotel detail pages render without runtime error
     assert.ok(html.length > 100, name);
     assert.ok(!html.includes('NaN'), name);
   }
+});
+
+test('harvested destination survives offline backend and keeps real photo URLs and attribution', async () => {
+  const catalog = JSON.parse(readFileSync(new URL('../public/data/discovery.json', import.meta.url), 'utf8'));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => {
+    if (String(input).startsWith('/api/')) throw new TypeError('backend offline');
+    return new Response(JSON.stringify(catalog), { headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const { discoverDestination } = await server.ssrLoadModule('/src/utils/discovery.ts');
+    const result = await discoverDestination('Huế');
+    assert.ok(result.cached);
+    assert.ok(result.places.length > 6);
+    const trip = buildLocalItinerary('Huế', 3, 5000000, ['culture'], 2, '2026-11-20', result.places, result);
+    const html = renderToStaticMarkup(withProviders(React.createElement(Preview, { trip, onSave: noOp, onPriorityChange: noOp, onAddPlace: noOp, onSelectHotel: noOp })));
+    assert.ok(html.includes('Wikipedia'));
+    assert.ok(html.includes('commons.wikimedia.org/wiki/File:'));
+    assert.ok(html.includes('Lưu địa điểm'));
+    assert.ok(html.includes('Đánh dấu đã đi'));
+    assert.ok(!html.includes('Chưa có giá'));
+    assert.ok(!html.includes('activity-price'));
+    assert.ok(!html.includes('NaN'));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('harvested favorite and its detail remain available from persisted place metadata', async () => {
+  const catalog = JSON.parse(readFileSync(new URL('../public/data/discovery.json', import.meta.url), 'utf8'));
+  const place = catalog.find(item => item.query === 'Huế').places[0];
+  const values = { tripmind_favorites: [place.id], tripmind_discovered_places: [place] };
+  globalThis.localStorage = { getItem: key => key in values ? JSON.stringify(values[key]) : null };
+  const { default: Favorites } = await server.ssrLoadModule('/src/pages/FavoritesPage.tsx');
+  const html = renderToStaticMarkup(withProviders(React.createElement(Favorites), '/favorites'));
+  assert.ok(html.includes(place.name));
+  assert.ok(html.includes('commons.wikimedia.org/wiki/File:'));
+  const { default: PlaceDetail } = await server.ssrLoadModule('/src/pages/PlaceDetailPage.tsx');
+  const routes = React.createElement(Routes, null, React.createElement(Route, { path: '/places/:id', element: React.createElement(PlaceDetail) }));
+  const detail = renderToStaticMarkup(withProviders(routes, `/places/${place.id}`));
+  assert.ok(detail.includes(place.name));
+  assert.ok(!detail.includes('Không tìm thấy địa điểm'));
 });

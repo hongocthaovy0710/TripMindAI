@@ -64,6 +64,31 @@ export interface Place {
   aiSuggestion?: string;
   nearbyPlaces?: string[]; // ids
   coordinates?: { lat: number; lng: number };
+  sourceUrl?: string;
+  dataSource?: string;
+  imageCredit?: ImageCredit;
+}
+
+export interface ImageCredit {
+  url: string;
+  sourceUrl: string;
+  author: string;
+  license: string;
+  licenseUrl: string;
+}
+
+export interface DiscoveryResult {
+  query: string;
+  destination: string;
+  places: Place[];
+  source: string;
+  coverImage?: string;
+  coverCredit?: ImageCredit;
+  cached?: boolean;
+  warnings?: string[];
+  fetchedAt?: string;
+  coordinates?: { lat: number; lng: number };
+  resolutionVersion?: number;
 }
 
 // ─── Hotel ────────────────────────────────────────────────────────────────
@@ -135,6 +160,10 @@ export interface Activity {
   image?: string;
   notes?: string;
   placeId?: string;
+  visited?: boolean;
+  priceUnknown?: boolean;
+  imageCredit?: ImageCredit;
+  sourceUrl?: string;
 }
 
 // ─── Day Plan ─────────────────────────────────────────────────────────────
@@ -171,6 +200,12 @@ export interface Trip {
   created_at?: string;
   budgetBreakdown?: BudgetBreakdown;
   packingChecklist?: PackingItem[];
+  generationSource?: 'catalog' | 'openstreetmap' | 'multisource' | 'draft';
+  suggestedPlaces?: Place[];
+  sourceLabel?: string;
+  coverCredit?: ImageCredit;
+  destinationCoordinates?: { lat: number; lng: number };
+  resolutionVersion?: number;
 }
 
 export interface PackingItem {

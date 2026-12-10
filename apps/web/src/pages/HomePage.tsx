@@ -1,4 +1,5 @@
 import TravelImage from '../components/TravelImage';
+import DiscoveredDestinations from '../components/DiscoveredDestinations';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { destinations } from '../data/destinations';
@@ -84,6 +85,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      <DiscoveredDestinations />
       {/* ── FEATURED DESTINATIONS ── */}
       <section className="section">
         <div className="section-header">

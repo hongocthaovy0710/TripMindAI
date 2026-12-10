@@ -14,6 +14,8 @@ apps/
 
 ## Cách chạy
 
+Từ thư mục gốc có thể chạy `./start.ps1` để kiểm tra và khởi động cả backend lẫn frontend. Tìm địa điểm/ảnh từ Wikipedia, Wikimedia và OpenStreetMap: xem [hướng dẫn nguồn dữ liệu](../docs/place-discovery.md).
+
 Thành viên mới: đọc [bàn giao](../docs/team-onboarding.md) và [tiến độ tuần](../docs/weekly-progress.md). Giao diện hiện lưu chuyến đi trong localStorage; API có SQLite nhưng chưa đồng bộ luồng lưu chuyến đi trên giao diện.
 
 ### 1. Backend (cổng 8000)

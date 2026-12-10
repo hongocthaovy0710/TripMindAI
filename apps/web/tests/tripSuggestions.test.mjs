@@ -42,7 +42,9 @@ test('fallback itineraries stay in the selected city and recalculate costs when 
     for (const day of trip.itinerary) {
       assert.equal(day.activities.length, 4);
       assert.equal(new Set(day.activities.map(activity => activity.name)).size, 4);
-      assert.ok(day.activities.every(activity => places.find(place => place.id === activity.placeId)?.destinationId === destination.id));
+      assert.ok(day.activities.every(activity => activity.placeId
+        ? places.find(place => place.id === activity.placeId)?.destinationId === destination.id
+        : activity.location === destination.name && activity.priceUnknown && activity.notes));
     }
     assert.equal(trip.estimated_cost, trip.itinerary.flatMap(day => day.activities).reduce((sum, activity) => sum + activity.cost, 0));
   }

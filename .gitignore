@@ -5,6 +5,7 @@ __pycache__/
 *.db
 .pytest_cache/
 apps/api/server.log
+apps/api/server-error.log
 
 # Node
 node_modules/

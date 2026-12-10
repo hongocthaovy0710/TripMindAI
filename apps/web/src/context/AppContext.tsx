@@ -1,9 +1,11 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
-import type { Trip, Notification } from '../types';
+import type { Trip, Notification, Place } from '../types';
 import { withTripCosts } from '../utils/tripBudget';
 
 interface AppContextType {
   favorites: string[];          // place/hotel IDs
+  discoveredPlaces: Place[];
+  rememberPlaces: (places: Place[]) => void;
   toggleFavorite: (id: string) => void;
   isFavorite: (id: string) => boolean;
   savedTrips: Trip[];
@@ -36,6 +38,14 @@ function save(key: string, value: unknown) {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>(() => load(FAV_KEY, []));
+  const [discoveredPlaces, setDiscoveredPlaces] = useState<Place[]>(() => load('tripmind_discovered_places', []));
+  const rememberPlaces = useCallback((places: Place[]) => {
+    setDiscoveredPlaces(previous => {
+      const merged = [...new Map([...previous, ...places].map(place => [place.id, place])).values()];
+      save('tripmind_discovered_places', merged);
+      return merged;
+    });
+  }, []);
   const [savedTrips, setSavedTrips] = useState<Trip[]>(() => load(TRIPS_KEY, []));
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
@@ -105,7 +115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider
       value={{
-        favorites, toggleFavorite, isFavorite,
+        favorites, toggleFavorite, isFavorite, discoveredPlaces, rememberPlaces,
         savedTrips, addTrip, deleteTrip, updateTrip,
         notifications, addNotification, markAllRead, unreadCount,
       }}

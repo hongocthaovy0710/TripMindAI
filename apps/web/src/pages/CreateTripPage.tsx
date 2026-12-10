@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { api } from '../api';
+import { discoverDestination } from '../utils/discovery';
 import { destinations } from '../data/destinations';
 import { useApp } from '../context/AppContext';
-import type { Trip, Place } from '../types';
+import type { Trip, Place, DiscoveryResult } from '../types';
 import { addPlaceToDay, resolveDestination } from '../utils/tripSuggestions';
 import { buildLocalItinerary } from '../utils/localItinerary';
 import { withTripCosts } from '../utils/tripBudget';
@@ -33,7 +33,7 @@ export default function CreateTripPage() {
   const location = useLocation();
   const initial = (location.state || {}) as { destination?: string; days?: number; budget?: string };
   const budgetValues: Record<string, number> = { 'under1m': 1000000, '1m-3m': 2500000, '3m-5m': 5000000, '5m-10m': 8000000, 'over10m': 15000000 };
-  const { addTrip, addNotification } = useApp();
+  const { addTrip, addNotification, rememberPlaces } = useApp();
 
   const [destination, setDestination] = useState(initial.destination || 'Đà Nẵng');
   const [days, setDays] = useState(initial.days || 3);
@@ -46,9 +46,16 @@ export default function CreateTripPage() {
   const [loadingStep, setLoadingStep] = useState(0);
   const [generatedTrip, setGeneratedTrip] = useState<Trip | null>(null);
   const [showForm, setShowForm] = useState(true);
+  const [generationError, setGenerationError] = useState('');
 
   useEffect(() => {
     if (!generatedTrip) return;
+    if (['multisource', 'openstreetmap'].includes(generatedTrip.generationSource || '') && generatedTrip.resolutionVersion !== 2) {
+      setGeneratedTrip(null);
+      setShowForm(true);
+      setGenerationError('Kết quả cũ chưa được xác minh vị trí. Vui lòng tạo lại lịch trình.');
+      return;
+    }
     setShowForm(false);
     const frame = requestAnimationFrame(() => document.getElementById('itinerary-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     return () => cancelAnimationFrame(frame);
@@ -68,53 +75,32 @@ export default function CreateTripPage() {
     }
 
     setLoading(true);
+    setGenerationError('');
     setLoadingStep(1);
 
     const stepTimer1 = setTimeout(() => setLoadingStep(2), 700);
     const stepTimer2 = setTimeout(() => setLoadingStep(3), 1400);
 
     try {
-      // Try backend API first
-      const res = await api.generate(destination, days, budget, selectedPrefs);
-      const trip: Trip = {
-        id: crypto.randomUUID(),
-        destination: res.destination || destination.trim(),
-        destinationId: resolveDestination(destination)?.id,
-        days: res.days || days,
-        budget: res.budget || budget,
-        estimated_cost: res.estimated_cost ?? 0,
-        within_budget: res.within_budget ?? true,
-        preferences: selectedPrefs,
-        status: 'planning',
-        startDate,
-        travelers,
-        coverImage: resolveDestination(destination)?.image || '/images/fallback.svg',
-        itinerary: res.itinerary.map((d) => ({
-          day: d.day,
-          activities: d.activities.map((a) => ({
-            id: a.id || crypto.randomUUID(),
-            name: a.name,
-            time: a.time || '09:00',
-            location: a.location || destination,
-            cost: a.cost || 0,
-            priority: (a.priority as 'high' | 'medium' | 'low') || 'medium',
-          })),
-        })),
-        budgetBreakdown: {
-          hotel: Math.round(budget * 0.35),
-          food: Math.round(budget * 0.25),
-          transport: Math.round(budget * 0.15),
-          activities: Math.round(budget * 0.20),
-          shopping: 0,
-          other: Math.round(budget * 0.05),
-        },
-        created_at: new Date().toISOString(),
-      };
-      setGeneratedTrip(withTripCosts(trip));
-    } catch {
-      // Fallback with rich data generator
-      const fallback = buildLocalItinerary(destination.trim(), days, budget, selectedPrefs, travelers, startDate);
-      setGeneratedTrip(fallback);
+      const name = destination.trim();
+      let discovered: Place[] = [];
+      let discovery: DiscoveryResult | undefined;
+      try {
+        discovery = await discoverDestination(name);
+        discovered = discovery.places;
+        rememberPlaces(discovered);
+      } catch (error) {
+        if (!resolveDestination(name)) {
+          setGenerationError(error instanceof Error ? error.message : 'Chưa lấy được địa điểm. Vui lòng thử lại.');
+          return;
+        }
+        addNotification('Đang dùng bộ sưu tập có sẵn vì chưa kết nối được nguồn trực tuyến.', 'info');
+      }
+      if (!discovered.filter(place => place.category !== 'hotel').length && !resolveDestination(name)) {
+        setGenerationError('Chưa tìm thấy điểm tham quan phù hợp. Hãy nhập rõ tên thành phố và quốc gia, ví dụ: Huế, Việt Nam hoặc Kyoto, Japan.');
+        return;
+      }
+      setGeneratedTrip(buildLocalItinerary(name, days, budget, selectedPrefs, travelers, startDate, discovered, discovery));
     } finally {
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
@@ -143,23 +129,29 @@ export default function CreateTripPage() {
   }
 
   return (
-    <div className="create-trip-page">
-      <section className="page-header-banner planner-header">
-        <div className="banner-content">
-          <span className="badge-pill">AI Itinerary Generator 🧠✈️</span>
-          <h1>Lên kế hoạch du lịch thông minh cùng AI</h1>
-          <p>Chỉ cần chọn điểm đến, số ngày và ngân sách — AI sẽ tạo lịch trình hoàn chỉnh từ A đến Z!</p>
-        </div>
-      </section>
-
+    <div className={`create-trip-page ${generatedTrip ? 'planner-workspace' : 'planner-setup'}`}>
       <div className="page-container planner-layout">
         {/* Form Panel */}
-        {generatedTrip && <div className="planner-adjust-bar"><span>?i?m ??n kh?c? M?t k? ho?ch m?i?</span><button className="btn-secondary" onClick={() => setShowForm(value => !value)}>{showForm ? 'Thu g?n t?y ch?nh ?' : 'T?y ch?nh & t?o l?i ?'}</button></div>}
+        {generatedTrip && <div className="planner-workspace-toolbar"><div><span className="eyebrow">LỊCH TRÌNH CỦA BẠN</span><strong>{generatedTrip.destination}</strong></div><div className="workspace-toolbar-actions"><button className="btn-secondary" onClick={() => setShowForm(value => !value)}>{showForm ? 'Đóng tùy chỉnh ↑' : 'Tùy chỉnh chuyến đi'}</button><button className="btn-primary" onClick={handleSaveTrip}>Lưu lịch trình ↗</button></div></div>}
         <div className={`planner-form-card ${generatedTrip && !showForm ? 'planner-form-collapsed' : ''}`}>
+          <div className="planner-intro"><div><span className="eyebrow">THIẾT KẾ MỘT CHUYẾN ĐI RIÊNG</span><h2>Đi đâu cũng được.<br /><em>Miễn là bạn thích.</em></h2><p>Một cuối tuần ở Huế hay những ngày lạc bước tại Tokyo? Bắt đầu với điểm đến bạn đang nghĩ tới.</p><div className="planner-intro-tags"><span>⌖ Điểm đến mở rộng</span><span>♡ Lưu điều bạn thích</span><span>✓ Ghi dấu nơi đã đi</span></div></div><img src="/images/mountain.jpg" alt="Ảnh minh họa hành trình giữa thiên nhiên" /><span className="planner-photo-caption">LESS PLANNING. MORE LIVING.</span></div>
           <form onSubmit={handleGenerate}>
             {/* Destination Selection */}
             <div className="form-group">
               <label className="group-title">1. Bạn muốn đi đâu?</label>
+              <div className="custom-dest-input-wrap">
+                <span className="input-icon">📍</span>
+                <input
+                  type="text"
+                  aria-label="Điểm đến" maxLength={160}
+                  placeholder="Nhập bất kỳ điểm đến nào: Huế, Hà Giang, Tokyo, Nhật Bản…"
+                  value={destination}
+                  onChange={(e) => setDestination(e.target.value)}
+                  required
+                />
+              </div>
+              <p className="destination-hint">Tìm địa điểm và ảnh thật từ Wikipedia, Wikimedia Commons và OpenStreetMap. Nhập rõ thành phố, quốc gia để tìm chính xác hơn.</p>
+              <span className="destination-suggestions-label">GỢI Ý CHO CHUYẾN ĐI TIẾP THEO</span>
               <div className="dest-chips-grid">
                 {POPULAR_DESTS.map((d) => (
                   <button
@@ -173,16 +165,7 @@ export default function CreateTripPage() {
                   </button>
                 ))}
               </div>
-              <div className="custom-dest-input-wrap">
-                <span className="input-icon">📍</span>
-                <input
-                  type="text"
-                  placeholder="Hoặc nhập địa điểm khác (ví dụ: Phú Yên, Côn Đảo...)"
-                  value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
-                  required
-                />
-              </div>
+
             </div>
 
             {/* Days & Start Date */}
@@ -284,6 +267,7 @@ export default function CreateTripPage() {
             </div>
 
             {/* Submit */}
+            {generationError && <div className="discovery-notice draft-notice" role="alert"><strong>Chưa thể tạo lịch trình cho {destination}</strong><p>{generationError}</p></div>}
             <button
               type="submit"
               className="btn-generate-ai"
@@ -305,7 +289,7 @@ export default function CreateTripPage() {
                   {loadingStep >= 1 ? '✓' : '○'} Phân tích sở thích & tối ưu ngân sách {budget.toLocaleString('vi-VN')}đ...
                 </li>
                 <li className={loadingStep >= 2 ? 'done' : ''}>
-                  {loadingStep >= 2 ? '✓' : '○'} Chọn lọc địa điểm & quán ăn ngon nhất tại {destination}...
+                  {loadingStep >= 2 ? '◌' : '○'} Tìm điểm tham quan và ảnh trên Wikipedia, Wikimedia, OpenStreetMap tại {destination}...
                 </li>
                 <li className={loadingStep >= 3 ? 'done' : ''}>
                   {loadingStep >= 3 ? '✓' : '○'} Lên timeline chi tiết cho {days} ngày khám phá...
@@ -317,13 +301,15 @@ export default function CreateTripPage() {
 
         {generatedTrip && !loading && <ItineraryPreview key={generatedTrip.id} trip={generatedTrip}
           onSave={handleSaveTrip} onPriorityChange={updateActivityPriority}
+          onVisitedChange={(dayIndex, activityIndex) => setGeneratedTrip(current => current && ({ ...current,
+            itinerary: current.itinerary.map((day, di) => di === dayIndex ? { ...day, activities: day.activities.map((activity, ai) => ai === activityIndex ? { ...activity, visited: !activity.visited } : activity) } : day) }))}
           onAddPlace={(place: Place, day: number) => {
             setGeneratedTrip(withTripCosts(addPlaceToDay(generatedTrip, place, day)));
-            addNotification('?? th?m ?i?m d?ng v?o l?ch tr?nh.', 'success');
+            addNotification('Đã thêm điểm dừng vào lịch trình.', 'success');
           }}
           onSelectHotel={(hotelId: string) => {
             setGeneratedTrip({ ...generatedTrip, hotelId });
-            addNotification('?? l?u l?a ch?n l?u tr? cho chuy?n ?i.', 'success');
+            addNotification('Đã lưu lựa chọn lưu trú cho chuyến đi.', 'success');
           }} />}
       </div>
     </div>

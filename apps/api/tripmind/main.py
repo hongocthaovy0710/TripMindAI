@@ -5,7 +5,9 @@ auth, trips (generate/save/list/detail/delete), activities (priority).
 """
 import json
 
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, Query
+import httpx
+from .place_search import search_places, DestinationResolutionError
 from fastapi.middleware.cors import CORSMiddleware
 
 from .db import init_db, get_conn, new_id
@@ -59,6 +61,16 @@ def login(body: LoginIn):
 
 
 # ---------------------------------------------------------------- Trips
+@app.get("/api/v1/places/search")
+def discover_places(q: str = Query(min_length=2, max_length=160)):
+    try:
+        return {"success": True, "data": search_places(q.strip())}
+    except DestinationResolutionError as exc:
+        raise HTTPException(422, str(exc))
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        raise HTTPException(503, "Tìm kiếm trực tuyến đang gián đoạn hoặc nguồn dữ liệu đang giới hạn truy cập. Vui lòng thử lại sau.")
+
+
 @app.post("/api/v1/trips/generate")
 def generate(body: GenerateIn, _uid: str = Depends(current_user_id)):
     """Gọi AI Service sinh lịch trình (mock). Chưa lưu DB — chỉ trả kết quả."""

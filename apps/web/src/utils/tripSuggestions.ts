@@ -5,7 +5,7 @@ import { categoryImages } from '../data/media.ts';
 import type { Activity, Place, Trip } from '../types/index.ts';
 
 export function normalizeDestination(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 export function resolveDestination(name: string, id?: string) {
@@ -20,9 +20,9 @@ export function resolveDestination(name: string, id?: string) {
   );
 }
 
-export function tripSuggestions(trip: Pick<Trip, 'destination' | 'destinationId' | 'budget' | 'days' | 'travelers'>) {
+export function tripSuggestions(trip: Pick<Trip, 'destination' | 'destinationId' | 'budget' | 'days' | 'travelers' | 'suggestedPlaces'>) {
   const destination = resolveDestination(trip.destination, trip.destinationId);
-  const localPlaces = destination ? places.filter(place => place.destinationId === destination.id) : [];
+  const localPlaces = trip.suggestedPlaces?.length ? trip.suggestedPlaces : destination ? places.filter(place => place.destinationId === destination.id) : [];
   const nightlyTarget = trip.budget * 0.35 / Math.max(1, trip.days - 1) / Math.max(1, Math.ceil((trip.travelers || 1) / 2));
   return {
     destination,
@@ -52,7 +52,8 @@ export function activityImage(activity: Activity, destination: string): string {
 
 export function placeToActivity(place: Place, time = '15:00'): Activity {
   return { id: crypto.randomUUID(), placeId: place.id, name: place.name, location: place.location,
-    cost: place.price, priority: 'medium', category: place.category, image: place.image, time };
+    cost: place.price, priceUnknown: place.priceLabel === 'Chưa có giá', priority: 'medium', category: place.category, image: place.image,
+    imageCredit: place.imageCredit, sourceUrl: place.sourceUrl, time };
 }
 
 export function addPlaceToDay(trip: Trip, place: Place, dayNumber: number): Trip {

@@ -1,4 +1,5 @@
 import TravelImage from '../components/TravelImage';
+import PhotoCredit from '../components/PhotoCredit';
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { places } from '../data/places';
@@ -8,9 +9,9 @@ import { useApp } from '../context/AppContext';
 export default function PlaceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { isFavorite, toggleFavorite, savedTrips, updateTrip, addNotification } = useApp();
+  const { isFavorite, toggleFavorite, savedTrips, updateTrip, addNotification, discoveredPlaces } = useApp();
 
-  const place = places.find((p) => p.id === id);
+  const place = [...places, ...discoveredPlaces].find((p) => p.id === id);
   const [showTripModal, setShowTripModal] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -51,6 +52,9 @@ export default function PlaceDetailPage() {
       priority: 'high' as const,
       category: currentPlace.category,
       image: currentPlace.image,
+      imageCredit: currentPlace.imageCredit,
+      sourceUrl: currentPlace.sourceUrl,
+      priceUnknown: currentPlace.priceLabel === 'Chưa có giá',
       placeId: currentPlace.id,
       time: '14:00',
     };
@@ -137,12 +141,6 @@ export default function PlaceDetailPage() {
           </div>
 
           <div className="detail-price-box">
-            <div className="price-item">
-              <span className="label">Giá vé / Chi phí dự kiến</span>
-              <span className="price-amount">
-                {place.priceLabel ?? `${place.price.toLocaleString('vi-VN')} VNĐ`}
-              </span>
-            </div>
             <button
               className="btn-primary-large"
               onClick={() => {
@@ -204,6 +202,8 @@ export default function PlaceDetailPage() {
           <div className="detail-description-section">
             <h3>Giới thiệu</h3>
             <p>{place.description}</p>
+            <PhotoCredit credit={place.imageCredit} />
+            {place.sourceUrl && <p><a href={place.sourceUrl} target="_blank" rel="noopener noreferrer">Đọc trên {place.dataSource || 'nguồn dữ liệu'} ↗</a></p>}
           </div>
 
           {/* Tags */}

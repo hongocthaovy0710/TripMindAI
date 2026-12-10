@@ -1,4 +1,5 @@
 import TravelImage from './TravelImage';
+import PhotoCredit from './PhotoCredit';
 import { Link } from 'react-router-dom';
 import type { Place } from '../types';
 import { useApp } from '../context/AppContext';
@@ -11,7 +12,7 @@ interface Props {
 }
 
 export function PlaceCard({ place, onAddToTrip }: Props) {
-  const { isFavorite, toggleFavorite } = useApp();
+  const { isFavorite, toggleFavorite, rememberPlaces } = useApp();
   const fav = isFavorite(place.id);
 
   const CATEGORY_LABELS: Record<string, string> = {
@@ -36,7 +37,7 @@ export function PlaceCard({ place, onAddToTrip }: Props) {
         </Link>
         <button
           className={`fav-btn ${fav ? 'active' : ''}`}
-          onClick={(e) => { e.stopPropagation(); toggleFavorite(place.id); }}
+          onClick={(e) => { e.stopPropagation(); rememberPlaces([place]); toggleFavorite(place.id); }}
           aria-label="Yêu thích"
         >
           {fav ? '❤️' : '🤍'}
@@ -44,14 +45,15 @@ export function PlaceCard({ place, onAddToTrip }: Props) {
         <span className="cat-badge">{CATEGORY_LABELS[place.category] ?? place.category}</span>
       </div>
       <div className="card-body">
+        <PhotoCredit credit={place.imageCredit} />
         <h3 className="card-title"><Link to={`/places/${place.id}`}>{place.name}</Link></h3>
         <div className="card-location">📍 {place.location}</div>
         <div className="card-meta">
           {place.rating > 0 && <span className="rating">⭐ {place.rating}</span>}
           {place.reviewCount > 0 && <span className="review-count">({place.reviewCount.toLocaleString()})</span>}
-          <span className="price-tag">{place.priceLabel ?? `${place.price.toLocaleString('vi-VN')}đ`}</span>
         </div>
         <p className="card-desc">{place.description.slice(0, 80)}…</p>
+        {place.sourceUrl && <a className="place-source-link" href={place.sourceUrl} target="_blank" rel="noopener noreferrer">{place.dataSource || 'Nguồn địa điểm'} ↗</a>}
         {onAddToTrip && (
           <button
             className="btn-add"
@@ -141,7 +143,7 @@ export function TripCard({ trip, onDelete, onView }: TripCardProps) {
       <div
         className="trip-card-img"
         style={{
-          backgroundImage: `url(${resolveDestination(trip.destination, trip.destinationId)?.image || trip.coverImage || '/images/fallback.svg'})`,
+          backgroundImage: `url(${(trip.coverCredit ? trip.coverImage : resolveDestination(trip.destination, trip.destinationId)?.image || trip.coverImage) || '/images/fallback.svg'})`,
         }}
       >
         <span className={`status-chip ${st.cls}`}>{st.label}</span>

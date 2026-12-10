@@ -6,10 +6,10 @@ import { hotels } from '../data/hotels';
 import { PlaceCard, HotelCard } from '../components/Cards';
 
 export default function FavoritesPage() {
-  const { favorites } = useApp();
+  const { favorites, discoveredPlaces } = useApp();
   const [activeTab, setActiveTab] = useState<'all' | 'places' | 'hotels'>('all');
 
-  const favPlaces = places.filter((p) => favorites.includes(p.id));
+  const favPlaces = [...new Map([...discoveredPlaces, ...places].map(place => [place.id, place])).values()].filter((p) => favorites.includes(p.id));
   const favHotels = hotels.filter((h) => favorites.includes(h.id));
 
   return (
